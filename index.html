@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ترتيب الأحرف</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Tahoma', 'Arial', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #fff;
+  }
+  .game {
+    width: 100%;
+    max-width: 480px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 24px;
+    padding: 28px 22px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  h1 {
+    text-align: center;
+    font-size: 22px;
+    margin-bottom: 4px;
+    background: linear-gradient(90deg, #ffd76a, #ff9a6a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #b8c6d0;
+    margin-bottom: 18px;
+  }
+
+  /* ---------- start / category-select screen ---------- */
+  .section-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .section-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 18px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.12s;
+  }
+  .section-card:active { transform: scale(0.95); }
+  .section-card:hover { background: rgba(255,255,255,0.12); }
+  .section-icon { font-size: 30px; margin-bottom: 8px; }
+  .section-label { font-size: 15px; font-weight: bold; color: #fff; }
+  .section-count { font-size: 11px; color: #b8c6d0; margin-top: 4px; }
+
+  .difficulty-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .difficulty-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: bold;
+    color: #fff;
+    transition: transform 0.12s, background 0.12s;
+  }
+  .difficulty-card:active { transform: scale(0.96); }
+  .difficulty-card:hover { background: rgba(255,255,255,0.12); }
+  .diff-dot { font-size: 18px; margin-left: 6px; }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+  .pill {
+    background: rgba(255,255,255,0.1);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: bold;
+  }
+  .switch-link {
+    text-align: center;
+    font-size: 12px;
+    color: #8fd3e8;
+    margin-bottom: 14px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .category-tag {
+    text-align: center;
+    font-size: 13px;
+    color: #ffd76a;
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+  .clue {
+    text-align: center;
+    font-size: 13px;
+    color: #b8c6d0;
+    margin-bottom: 16px;
+    min-height: 18px;
+  }
+  .answer-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 62px;
+    margin-bottom: 22px;
+  }
+  .slot {
+    width: 46px;
+    height: 54px;
+    border: 2px dashed rgba(255,255,255,0.3);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    background: rgba(255,255,255,0.04);
+    transition: all 0.15s;
+  }
+  .slot.filled {
+    border-style: solid;
+    border-color: #ffd76a;
+    background: rgba(255,215,106,0.15);
+    color: #ffd76a;
+    cursor: pointer;
+  }
+  .slot.hinted {
+    border-style: solid;
+    border-color: #8fd3e8;
+    background: rgba(143,211,232,0.18);
+    color: #8fd3e8;
+    cursor: default;
+  }
+  .letters-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    min-height: 54px;
+  }
+  .letter-tile {
+    width: 46px;
+    height: 54px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #3a5a78, #2c4560);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: transform 0.12s, opacity 0.12s;
+  }
+  .letter-tile:active { transform: scale(0.92); }
+  .letter-tile.used { opacity: 0; pointer-events: none; }
+  .shake { animation: shake 0.4s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60% { transform: translateX(-8px); }
+    40%,80% { transform: translateX(8px); }
+  }
+  .pulse { animation: pulse 0.5s; }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+  button {
+    flex: 1;
+    padding: 13px 4px;
+    border: none;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .btn-check {
+    background: linear-gradient(90deg, #43cea2, #185a9d);
+    color: #fff;
+  }
+  .btn-hint {
+    background: rgba(255,255,255,0.12);
+    color: #ffd76a;
+  }
+  .btn-clear {
+    background: rgba(255,255,255,0.12);
+    color: #ff9a9a;
+  }
+  .btn-give-up {
+    background: rgba(255,255,255,0.12);
+    color: #c9a6ff;
+  }
+  .message {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 14px;
+    min-height: 20px;
+    font-weight: bold;
+  }
+  .message.correct { color: #6dffb0; }
+  .message.wrong { color: #ff8a8a; }
+  .message.info { color: #8fd3e8; }
+  .end-screen { text-align: center; }
+  .end-screen h2 { font-size: 26px; margin-bottom: 10px; color: #ffd76a; }
+  .end-screen p { color: #b8c6d0; margin-bottom: 20px; }
+  .end-buttons { display: flex; gap: 10px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="game" id="game">
+
+  <!-- ============ START / SECTION SELECT SCREEN ============ -->
+  <div id="startScreen">
+    <h1>🗺️ رتّب الأحرف</h1>
+    <div class="subtitle">اختر القسم اللي بدك تلعب فيه</div>
+    <div class="section-grid" id="sectionGrid"></div>
+  </div>
+
+  <!-- ============ DIFFICULTY SELECT SCREEN ============ -->
+  <div id="difficultyScreen" class="hidden">
+    <h1 id="difficultyTitle">🗺️ رتّب الأحرف</h1>
+    <div class="subtitle" id="difficultySubtitle">اختر مستوى الصعوبة</div>
+    <div class="switch-link" id="backToSectionsLink">🔙 رجوع للأقسام</div>
+    <div class="difficulty-list">
+      <div class="difficulty-card" data-level="easy">
+        <span class="diff-dot">🟢</span> <span class="diff-label">سهل</span>
+      </div>
+      <div class="difficulty-card" data-level="medium">
+        <span class="diff-dot">🟠</span> <span class="diff-label">متوسط</span>
+      </div>
+      <div class="difficulty-card" data-level="hard">
+        <span class="diff-dot">🔴</span> <span class="diff-label">صعب</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <div id="gameScreen" class="hidden">
+    <h1 id="gameTitle">🗺️ رتّب الأحرف</h1>
+    <div class="subtitle" id="gameSubtitle">اعرف الكلمة الصحيحة</div>
+
+    <div class="switch-link" id="switchLink">🔄 تغيير القسم</div>
+
+    <div class="topbar">
+      <div class="pill">🏆 النقاط: <span id="score">0</span></div>
+      <div class="pill">📍 <span id="roundNum">1</span> / <span id="totalRounds">10</span></div>
+    </div>
+
+    <div class="category-tag" id="categoryTag"></div>
+    <div class="clue" id="clue"></div>
+
+    <div class="answer-row" id="answerRow"></div>
+    <div class="letters-row" id="lettersRow"></div>
+
+    <div class="controls" id="playControls">
+      <button class="btn-clear" id="clearBtn">مسح ↺</button>
+      <button class="btn-hint" id="hintBtn">تلميح 💡 (0/3)</button>
+      <button class="btn-give-up" id="giveUpBtn">استسلام 🏳️</button>
+      <button class="btn-check" id="checkBtn">تحقّق ✓</button>
+    </div>
+
+    <div class="controls hidden" id="nextControls">
+      <button class="btn-check" id="nextBtn" style="width:100%;">الجولة التالية ▶️</button>
+    </div>
+
+    <div class="message" id="message"></div>
+    <div class="clue" id="answerReveal"></div>
+  </div>
+
+  <!-- ============ END SCREEN ============ -->
+  <div id="endScreen" class="hidden">
+    <div class="end-screen">
+      <h2>🎉 انتهت اللعبة!</h2>
+      <p id="endSummary">القسم: — مجموع نقاطك: <strong style="color:#ffd76a; font-size:22px;" id="endScore">0</strong></p>
+      <div class="end-buttons">
+        <button class="btn-hint" id="sameSectionBtn">أكمل بنفس القسم 🔁</button>
+        <button class="btn-check" id="otherSectionBtn">قسم تاني 🔀</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ====================================================================
+   قوائم الكلمات
+   ==================================================================== */
+const CAPITALS = [
+  { word: "الرياض", display: "الرياض", category: "عاصمة", clue: "عاصمة السعودية" },
+  { word: "القاهرة", display: "القاهرة", category: "عاصمة", clue: "عاصمة مصر" },
+  { word: "بغداد", display: "بغداد", category: "عاصمة", clue: "عاصمة العراق" },
+  { word: "دمشق", display: "دمشق", category: "عاصمة", clue: "عاصمة سوريا" },
+  { word: "عمان", display: "عمان", category: "عاصمة", clue: "عاصمة الأردن" },
+  { word: "بيروت", display: "بيروت", category: "عاصمة", clue: "عاصمة لبنان" },
+  { word: "الدوحة", display: "الدوحة", category: "عاصمة", clue: "عاصمة قطر" },
+  { word: "مسقط", display: "مسقط", category: "عاصمة", clue: "عاصمة عُمان" },
+  { word: "المنامة", display: "المنامة", category: "عاصمة", clue: "عاصمة البحرين" },
+  { word: "أبوظبي", display: "أبوظبي", category: "عاصمة", clue: "عاصمة الإمارات" },
+  { word: "الكويت", display: "الكويت", category: "عاصمة", clue: "عاصمة دولة الكويت" },
+  { word: "صنعاء", display: "صنعاء", category: "عاصمة", clue: "عاصمة اليمن" },
+  { word: "الخرطوم", display: "الخرطوم", category: "عاصمة", clue: "عاصمة السودان" },
+  { word: "طرابلس", display: "طرابلس", category: "عاصمة", clue: "عاصمة ليبيا" },
+  { word: "تونس", display: "تونس", category: "عاصمة", clue: "عاصمة دولة تونس" },
+  { word: "الجزائر", display: "الجزائر", category: "عاصمة", clue: "عاصمة دولة الجزائر" },
+  { word: "الرباط", display: "الرباط", category: "عاصمة", clue: "عاصمة المغرب" },
+  { word: "نواكشوط", display: "نواكشوط", category: "عاصمة", clue: "عاصمة موريتانيا" },
+  { word: "مقديشو", display: "مقديشو", category: "عاصمة", clue: "عاصمة الصومال" },
+  { word: "جيبوتي", display: "جيبوتي", category: "عاصمة", clue: "عاصمة دولة جيبوتي" },
+  { word: "أنقرة", display: "أنقرة", category: "عاصمة", clue: "عاصمة تركيا" },
+  { word: "طهران", display: "طهران", category: "عاصمة", clue: "عاصمة إيران" },
+  { word: "كابل", display: "كابل", category: "عاصمة", clue: "عاصمة أفغانستان" },
+  { word: "نيودلهي", display: "نيودلهي", category: "عاصمة", clue: "عاصمة الهند" },
+  { word: "دكا", display: "دكا", category: "عاصمة", clue: "عاصمة بنغلاديش" },
+  { word: "كولومبو", display: "كولومبو", category: "عاصمة", clue: "عاصمة سريلانكا" },
+  { word: "كاتماندو", display: "كاتماندو", category: "عاصمة", clue: "عاصمة نيبال" },
+  { word: "تيمفو", display: "تيمفو", category: "عاصمة", clue: "عاصمة بوتان" },
+  { word: "نايبيداو", display: "نايبيداو", category: "عاصمة", clue: "عاصمة ميانمار" },
+  { word: "بانكوك", display: "بانكوك", category: "عاصمة", clue: "عاصمة تايلاند" },
+  { word: "فيينتيان", display: "فيينتيان", category: "عاصمة", clue: "عاصمة لاوس" },
+  { word: "هانوي", display: "هانوي", category: "عاصمة", clue: "عاصمة فيتنام" },
+  { word: "جاكرتا", display: "جاكرتا", category: "عاصمة", clue: "عاصمة إندونيسيا" },
+  { word: "مانيلا", display: "مانيلا", category: "عاصمة", clue: "عاصمة الفلبين" },
+  { word: "كوالالمبور", display: "كوالالمبور", category: "عاصمة", clue: "عاصمة ماليزيا" },
+  { word: "سنغافورة", display: "سنغافورة", category: "عاصمة", clue: "عاصمة دولة سنغافورة" },
+  { word: "طوكيو", display: "طوكيو", category: "عاصمة", clue: "عاصمة اليابان" },
+  { word: "بكين", display: "بكين", category: "عاصمة", clue: "عاصمة الصين" },
+  { word: "سيول", display: "سيول", category: "عاصمة", clue: "عاصمة كوريا الجنوبية" },
+  { word: "بيونغيانغ", display: "بيونغيانغ", category: "عاصمة", clue: "عاصمة كوريا الشمالية" },
+  { word: "طشقند", display: "طشقند", category: "عاصمة", clue: "عاصمة أوزبكستان" },
+  { word: "دوشنبه", display: "دوشنبه", category: "عاصمة", clue: "عاصمة طاجيكستان" },
+  { word: "بيشكيك", display: "بيشكيك", category: "عاصمة", clue: "عاصمة قيرغيزستان" },
+  { word: "أستانا", display: "أستانا", category: "عاصمة", clue: "عاصمة كازاخستان" },
+  { word: "باكو", display: "باكو", category: "عاصمة", clue: "عاصمة أذربيجان" },
+  { word: "يريفان", display: "يريفان", category: "عاصمة", clue: "عاصمة أرمينيا" },
+  { word: "تبليسي", display: "تبليسي", category: "عاصمة", clue: "عاصمة جورجيا" },
+  { word: "موسكو", display: "موسكو", category: "عاصمة", clue: "عاصمة روسيا" },
+  { word: "كييف", display: "كييف", category: "عاصمة", clue: "عاصمة أوكرانيا" },
+  { word: "مينسك", display: "مينسك", category: "عاصمة", clue: "عاصمة بيلاروسيا" },
+  { word: "وارسو", display: "وارسو", category: "عاصمة", clue: "عاصمة بولندا" },
+  { word: "براغ", display: "براغ", category: "عاصمة", clue: "عاصمة التشيك" },
+  { word: "بودابست", display: "بودابست", category: "عاصمة", clue: "عاصمة المجر" },
+  { word: "بوخارست", display: "بوخارست", category: "عاصمة", clue: "عاصمة رومانيا" },
+  { word: "صوفيا", display: "صوفيا", category: "عاصمة", clue: "عاصمة بلغاريا" },
+  { word: "بلغراد", display: "بلغراد", category: "عاصمة", clue: "عاصمة صربيا" },
+  { word: "زغرب", display: "زغرب", category: "عاصمة", clue: "عاصمة كرواتيا" },
+  { word: "سراييفو", display: "سراييفو", category: "عاصمة", clue: "عاصمة البوسنة" },
+  { word: "سكوبيه", display: "سكوبيه", category: "عاصمة", clue: "عاصمة مقدونيا" },
+  { word: "تيرانا", display: "تيرانا", category: "عاصمة", clue: "عاصمة ألبانيا" },
+  { word: "أثينا", display: "أثينا", category: "عاصمة", clue: "عاصمة اليونان" },
+  { word: "روما", display: "روما", category: "عاصمة", clue: "عاصمة إيطاليا" },
+  { word: "مدريد", display: "مدريد", category: "عاصمة", clue: "عاصمة إسبانيا" },
+  { word: "لشبونة", display: "لشبونة", category: "عاصمة", clue: "عاصمة البرتغال" },
+  { word: "باريس", display: "باريس", category: "عاصمة", clue: "عاصمة فرنسا" },
+  { word: "برلين", display: "برلين", category: "عاصمة", clue: "عاصمة ألمانيا" },
+  { word: "برن", display: "برن", category: "عاصمة", clue: "عاصمة سويسرا" },
+  { word: "فيينا", display: "فيينا", category: "عاصمة", clue: "عاصمة النمسا" },
+  { word: "بروكسل", display: "بروكسل", category: "عاصمة", clue: "عاصمة بلجيكا" },
+  { word: "أمستردام", display: "أمستردام", category: "عاصمة", clue: "عاصمة هولندا" },
+  { word: "لندن", display: "لندن", category: "عاصمة", clue: "عاصمة بريطانيا" },
+  { word: "دبلن", display: "دبلن", category: "عاصمة", clue: "عاصمة أيرلندا" },
+  { word: "أوسلو", display: "أوسلو", category: "عاصمة", clue: "عاصمة النرويج" },
+  { word: "ستوكهولم", display: "ستوكهولم", category: "عاصمة", clue: "عاصمة السويد" },
+  { word: "هلسنكي", display: "هلسنكي", category: "عاصمة", clue: "عاصمة فنلندا" },
+  { word: "ريكيافيك", display: "ريكيافيك", category: "عاصمة", clue: "عاصمة آيسلندا" },
+  { word: "أوتاوا", display: "أوتاوا", category: "عاصمة", clue: "عاصمة كندا" },
+  { word: "واشنطن", display: "واشنطن", category: "عاصمة", clue: "عاصمة أمريكا" },
+  { word: "مكسيكو", display: "مكسيكو", category: "عاصمة", clue: "عاصمة المكسيك" },
+  { word: "هافانا", display: "هافانا", category: "عاصمة", clue: "عاصمة كوبا" },
+  { word: "كينغستون", display: "كينغستون", category: "عاصمة", clue: "عاصمة جامايكا" },
+  { word: "بوغوتا", display: "بوغوتا", category: "عاصمة", clue: "عاصمة كولومبيا" },
+  { word: "كيتو", display: "كيتو", category: "عاصمة", clue: "عاصمة الإكوادور" },
+  { word: "ليما", display: "ليما", category: "عاصمة", clue: "عاصمة بيرو" },
+  { word: "برازيليا", display: "برازيليا", category: "عاصمة", clue: "عاصمة البرازيل" },
+  { word: "سانتياغو", display: "سانتياغو", category: "عاصمة", clue: "عاصمة تشيلي" },
+  { word: "كاراكاس", display: "كاراكاس", category: "عاصمة", clue: "عاصمة فنزويلا" },
+  { word: "أسونسيون", display: "أسونسيون", category: "عاصمة", clue: "عاصمة باراغواي" },
+  { word: "بريتوريا", display: "بريتوريا", category: "عاصمة", clue: "عاصمة جنوب أفريقيا" },
+  { word: "نيروبي", display: "نيروبي", category: "عاصمة", clue: "عاصمة كينيا" },
+  { word: "أكرا", display: "أكرا", category: "عاصمة", clue: "عاصمة غانا" },
+  { word: "أبوجا", display: "أبوجا", category: "عاصمة", clue: "عاصمة نيجيريا" },
+  { word: "لواندا", display: "لواندا", category: "عاصمة", clue: "عاصمة أنغولا" },
+  { word: "هراري", display: "هراري", category: "عاصمة", clue: "عاصمة زيمبابوي" },
+  { word: "لوساكا", display: "لوساكا", category: "عاصمة", clue: "عاصمة زامبيا" },
+  { word: "كمبالا", display: "كمبالا", category: "عاصمة", clue: "عاصمة أوغندا" },
+  { word: "كيغالي", display: "كيغالي", category: "عاصمة", clue: "عاصمة رواندا" },
+  { word: "داكار", display: "داكار", category: "عاصمة", clue: "عاصمة السنغال" },
+  { word: "باماكو", display: "باماكو", category: "عاصمة", clue: "عاصمة مالي" },
+  { word: "نيامي", display: "نيامي", category: "عاصمة", clue: "عاصمة النيجر" },
+];
+
+const COUNTRIES = [
+  { word: "مصر", display: "مصر", category: "دولة", clue: "دولة الأهرامات والنيل" },
+  { word: "لبنان", display: "لبنان", category: "دولة", clue: "دولة الأرز" },
+  { word: "سوريا", display: "سوريا", category: "دولة", clue: "دولة الشام" },
+  { word: "الأردن", display: "الأردن", category: "دولة", clue: "دولة البتراء" },
+  { word: "العراق", display: "العراق", category: "دولة", clue: "دولة الرافدين" },
+  { word: "السعودية", display: "السعودية", category: "دولة", clue: "أكبر دولة بالخليج" },
+  { word: "قطر", display: "قطر", category: "دولة", clue: "استضافت كأس العالم 2022" },
+  { word: "الإمارات", display: "الإمارات", category: "دولة", clue: "دولة برج خليفة" },
+  { word: "الكويت", display: "الكويت", category: "دولة", clue: "دولة خليجية شمال الجزيرة" },
+  { word: "البحرين", display: "البحرين", category: "دولة", clue: "دولة جزيرة خليجية" },
+  { word: "اليمن", display: "اليمن", category: "دولة", clue: "دولة جنوب الجزيرة العربية" },
+  { word: "السودان", display: "السودان", category: "دولة", clue: "دولة النيلين" },
+  { word: "ليبيا", display: "ليبيا", category: "دولة", clue: "دولة نفطية بشمال أفريقيا" },
+  { word: "تونس", display: "تونس", category: "دولة", clue: "دولة عربية بشمال أفريقيا" },
+  { word: "الجزائر", display: "الجزائر", category: "دولة", clue: "أكبر دولة عربية مساحة" },
+  { word: "المغرب", display: "المغرب", category: "دولة", clue: "دولة تشتهر بمراكش" },
+  { word: "موريتانيا", display: "موريتانيا", category: "دولة", clue: "دولة عربية بغرب أفريقيا" },
+  { word: "الصومال", display: "الصومال", category: "دولة", clue: "دولة القرن الأفريقي" },
+  { word: "فلسطين", display: "فلسطين", category: "دولة", clue: "دولة القدس" },
+  { word: "جيبوتي", display: "جيبوتي", category: "دولة", clue: "دولة صغيرة بالقرن الأفريقي" },
+  { word: "عمان", display: "عمان", category: "دولة", clue: "دولة خليجية عاصمتها مسقط" },
+  { word: "تركيا", display: "تركيا", category: "دولة", clue: "دولة تصل آسيا بأوروبا" },
+  { word: "إيران", display: "إيران", category: "دولة", clue: "دولة فارسية جارة العراق" },
+  { word: "أفغانستان", display: "أفغانستان", category: "دولة", clue: "دولة جبلية بوسط آسيا" },
+  { word: "باكستان", display: "باكستان", category: "دولة", clue: "دولة جارة الهند" },
+  { word: "الهند", display: "الهند", category: "دولة", clue: "دولة تاج محل" },
+  { word: "بنغلاديش", display: "بنغلاديش", category: "دولة", clue: "دولة كثيفة السكان بجنوب آسيا" },
+  { word: "نيبال", display: "نيبال", category: "دولة", clue: "دولة جبال الهيمالايا" },
+  { word: "بوتان", display: "بوتان", category: "دولة", clue: "دولة صغيرة بالهيمالايا" },
+  { word: "ميانمار", display: "ميانمار", category: "دولة", clue: "دولة جنوب شرق آسيا" },
+  { word: "تايلاند", display: "تايلاند", category: "دولة", clue: "دولة تشتهر بالمعابد البوذية" },
+  { word: "لاوس", display: "لاوس", category: "دولة", clue: "دولة بجنوب شرق آسيا" },
+  { word: "فيتنام", display: "فيتنام", category: "دولة", clue: "دولة إندوصينية" },
+  { word: "كمبوديا", display: "كمبوديا", category: "دولة", clue: "دولة معبد أنغكور وات" },
+  { word: "إندونيسيا", display: "إندونيسيا", category: "دولة", clue: "أكبر أرخبيل بالعالم" },
+  { word: "ماليزيا", display: "ماليزيا", category: "دولة", clue: "دولة برجي بتروناس" },
+  { word: "سنغافورة", display: "سنغافورة", category: "دولة", clue: "دولة مدينة بجنوب شرق آسيا" },
+  { word: "الفلبين", display: "الفلبين", category: "دولة", clue: "دولة أرخبيلية بالمحيط الهادئ" },
+  { word: "اليابان", display: "اليابان", category: "دولة", clue: "دولة الشمس المشرقة" },
+  { word: "الصين", display: "الصين", category: "دولة", clue: "دولة سور الصين العظيم" },
+  { word: "منغوليا", display: "منغوليا", category: "دولة", clue: "دولة السهوب الآسيوية" },
+  { word: "كازاخستان", display: "كازاخستان", category: "دولة", clue: "أكبر دولة بآسيا الوسطى" },
+  { word: "أوزبكستان", display: "أوزبكستان", category: "دولة", clue: "دولة بآسيا الوسطى" },
+  { word: "تركمانستان", display: "تركمانستان", category: "دولة", clue: "دولة صحراوية بآسيا الوسطى" },
+  { word: "طاجيكستان", display: "طاجيكستان", category: "دولة", clue: "دولة جبلية بآسيا الوسطى" },
+  { word: "أذربيجان", display: "أذربيجان", category: "دولة", clue: "دولة قوقازية نفطية" },
+  { word: "أرمينيا", display: "أرمينيا", category: "دولة", clue: "دولة قوقازية مسيحية" },
+  { word: "جورجيا", display: "جورجيا", category: "دولة", clue: "دولة قوقازية على البحر الأسود" },
+  { word: "روسيا", display: "روسيا", category: "دولة", clue: "أكبر دولة بالعالم مساحة" },
+  { word: "أوكرانيا", display: "أوكرانيا", category: "دولة", clue: "دولة أوروبية شرقية كبيرة" },
+  { word: "بولندا", display: "بولندا", category: "دولة", clue: "دولة أوروبية وسطى" },
+  { word: "رومانيا", display: "رومانيا", category: "دولة", clue: "دولة أوروبية شرقية" },
+  { word: "بلغاريا", display: "بلغاريا", category: "دولة", clue: "دولة بالبلقان" },
+  { word: "صربيا", display: "صربيا", category: "دولة", clue: "دولة بالبلقان" },
+  { word: "كرواتيا", display: "كرواتيا", category: "دولة", clue: "دولة ساحلية بالأدرياتيكي" },
+  { word: "اليونان", display: "اليونان", category: "دولة", clue: "دولة الحضارة الإغريقية" },
+  { word: "إيطاليا", display: "إيطاليا", category: "دولة", clue: "دولة تشتهر بالبيتزا" },
+  { word: "إسبانيا", display: "إسبانيا", category: "دولة", clue: "دولة كرة القدم والفلامنكو" },
+  { word: "البرتغال", display: "البرتغال", category: "دولة", clue: "دولة غرب أوروبا الأطلسية" },
+  { word: "فرنسا", display: "فرنسا", category: "دولة", clue: "دولة برج إيفل" },
+  { word: "ألمانيا", display: "ألمانيا", category: "دولة", clue: "أكبر اقتصاد أوروبي" },
+  { word: "سويسرا", display: "سويسرا", category: "دولة", clue: "دولة الجبال والساعات" },
+  { word: "النمسا", display: "النمسا", category: "دولة", clue: "دولة موزارت" },
+  { word: "بلجيكا", display: "بلجيكا", category: "دولة", clue: "دولة الشوكولاتة الأوروبية" },
+  { word: "هولندا", display: "هولندا", category: "دولة", clue: "دولة الطواحين والتوليب" },
+  { word: "بريطانيا", display: "بريطانيا", category: "دولة", clue: "دولة بيغ بن" },
+  { word: "أيرلندا", display: "أيرلندا", category: "دولة", clue: "دولة الجزيرة الخضراء" },
+  { word: "النرويج", display: "النرويج", category: "دولة", clue: "دولة المضايق الاسكندنافية" },
+  { word: "السويد", display: "السويد", category: "دولة", clue: "دولة إيكيا" },
+  { word: "فنلندا", display: "فنلندا", category: "دولة", clue: "دولة الشفق القطبي" },
+  { word: "الدنمارك", display: "الدنمارك", category: "دولة", clue: "دولة اللبن والبسكويت الشهير" },
+  { word: "آيسلندا", display: "آيسلندا", category: "دولة", clue: "دولة الجليد والنار" },
+  { word: "كندا", display: "كندا", category: "دولة", clue: "دولة ورق القيقب" },
+  { word: "أمريكا", display: "أمريكا", category: "دولة", clue: "دولة الحرية بأمريكا الشمالية" },
+  { word: "المكسيك", display: "المكسيك", category: "دولة", clue: "دولة أهرامات المايا" },
+  { word: "كوبا", display: "كوبا", category: "دولة", clue: "دولة جزيرة بالكاريبي" },
+  { word: "جامايكا", display: "جامايكا", category: "دولة", clue: "دولة الريغي بالكاريبي" },
+  { word: "كولومبيا", display: "كولومبيا", category: "دولة", clue: "دولة أمريكا الجنوبية بالبن" },
+  { word: "الإكوادور", display: "الإكوادور", category: "دولة", clue: "دولة يمر بها خط الاستواء" },
+  { word: "بيرو", display: "بيرو", category: "دولة", clue: "دولة حضارة الإنكا" },
+  { word: "البرازيل", display: "البرازيل", category: "دولة", clue: "أكبر دولة بأمريكا الجنوبية" },
+  { word: "تشيلي", display: "تشيلي", category: "دولة", clue: "دولة طويلة وضيقة بأمريكا الجنوبية" },
+  { word: "فنزويلا", display: "فنزويلا", category: "دولة", clue: "دولة نفطية بأمريكا الجنوبية" },
+  { word: "باراغواي", display: "باراغواي", category: "دولة", clue: "دولة بأمريكا الجنوبية" },
+  { word: "الأوروغواي", display: "الأوروغواي", category: "دولة", clue: "دولة صغيرة بأمريكا الجنوبية" },
+  { word: "بوليفيا", display: "بوليفيا", category: "دولة", clue: "دولة بأمريكا الجنوبية بلا ساحل" },
+  { word: "الأرجنتين", display: "الأرجنتين", category: "دولة", clue: "دولة التانغو" },
+  { word: "كينيا", display: "كينيا", category: "دولة", clue: "دولة سفاري أفريقية" },
+  { word: "أوغندا", display: "أوغندا", category: "دولة", clue: "دولة شرق أفريقيا" },
+  { word: "تنزانيا", display: "تنزانيا", category: "دولة", clue: "دولة جبل كليمنجارو" },
+  { word: "إثيوبيا", display: "إثيوبيا", category: "دولة", clue: "دولة القرن الأفريقي الجبلية" },
+  { word: "إريتريا", display: "إريتريا", category: "دولة", clue: "دولة على البحر الأحمر" },
+  { word: "رواندا", display: "رواندا", category: "دولة", clue: "دولة الألف تلة" },
+  { word: "غانا", display: "غانا", category: "دولة", clue: "دولة غرب أفريقيا الساحلية" },
+  { word: "نيجيريا", display: "نيجيريا", category: "دولة", clue: "أكبر دولة أفريقية سكاناً" },
+  { word: "السنغال", display: "السنغال", category: "دولة", clue: "دولة غرب أفريقيا" },
+  { word: "مالي", display: "مالي", category: "دولة", clue: "دولة غرب أفريقيا الصحراوية" },
+  { word: "النيجر", display: "النيجر", category: "دولة", clue: "دولة صحراوية بغرب أفريقيا" },
+  { word: "الكاميرون", display: "الكاميرون", category: "دولة", clue: "دولة وسط أفريقيا" },
+  { word: "أنغولا", display: "أنغولا", category: "دولة", clue: "دولة جنوب أفريقيا الغربية" },
+];
+
+const CITIES = [
+  { word: "دبي", display: "دبي", category: "مدينة", clue: "مدينة برج خليفة" },
+  { word: "مكة", display: "مكة", category: "مدينة", clue: "أقدس مدينة عند المسلمين" },
+  { word: "جدة", display: "جدة", category: "مدينة", clue: "عروس البحر الأحمر" },
+  { word: "الدمام", display: "الدمام", category: "مدينة", clue: "مدينة سعودية على الخليج" },
+  { word: "الطائف", display: "الطائف", category: "مدينة", clue: "مدينة سعودية جبلية" },
+  { word: "أبها", display: "أبها", category: "مدينة", clue: "مدينة سعودية بعسير" },
+  { word: "تبوك", display: "تبوك", category: "مدينة", clue: "مدينة سعودية شمالية" },
+  { word: "حائل", display: "حائل", category: "مدينة", clue: "مدينة سعودية شمالية" },
+  { word: "نجران", display: "نجران", category: "مدينة", clue: "مدينة سعودية جنوبية" },
+  { word: "ينبع", display: "ينبع", category: "مدينة", clue: "مدينة سعودية ساحلية" },
+  { word: "بريدة", display: "بريدة", category: "مدينة", clue: "مدينة سعودية بالقصيم" },
+  { word: "الشارقة", display: "الشارقة", category: "مدينة", clue: "إمارة إماراتية" },
+  { word: "عجمان", display: "عجمان", category: "مدينة", clue: "إمارة إماراتية صغيرة" },
+  { word: "الفجيرة", display: "الفجيرة", category: "مدينة", clue: "إمارة إماراتية شرقية" },
+  { word: "العين", display: "العين", category: "مدينة", clue: "مدينة إماراتية داخلية" },
+  { word: "الإسكندرية", display: "الإسكندرية", category: "مدينة", clue: "مدينة مصرية ساحلية" },
+  { word: "الأقصر", display: "الأقصر", category: "مدينة", clue: "مدينة الآثار الفرعونية" },
+  { word: "أسوان", display: "أسوان", category: "مدينة", clue: "مدينة مصرية جنوبية" },
+  { word: "الجيزة", display: "الجيزة", category: "مدينة", clue: "مدينة الأهرامات المصرية" },
+  { word: "بورسعيد", display: "بورسعيد", category: "مدينة", clue: "مدينة مصرية على القناة" },
+  { word: "أسيوط", display: "أسيوط", category: "مدينة", clue: "مدينة مصرية بصعيد مصر" },
+  { word: "حلب", display: "حلب", category: "مدينة", clue: "مدينة سورية شمالية" },
+  { word: "حمص", display: "حمص", category: "مدينة", clue: "مدينة سورية وسطى" },
+  { word: "اللاذقية", display: "اللاذقية", category: "مدينة", clue: "مدينة سورية ساحلية" },
+  { word: "حماة", display: "حماة", category: "مدينة", clue: "مدينة سورية على العاصي" },
+  { word: "البصرة", display: "البصرة", category: "مدينة", clue: "مدينة عراقية جنوبية" },
+  { word: "الموصل", display: "الموصل", category: "مدينة", clue: "مدينة عراقية شمالية" },
+  { word: "أربيل", display: "أربيل", category: "مدينة", clue: "مدينة كردية عراقية" },
+  { word: "النجف", display: "النجف", category: "مدينة", clue: "مدينة عراقية مقدسة" },
+  { word: "كربلاء", display: "كربلاء", category: "مدينة", clue: "مدينة عراقية مقدسة" },
+  { word: "إربد", display: "إربد", category: "مدينة", clue: "مدينة أردنية شمالية" },
+  { word: "الزرقاء", display: "الزرقاء", category: "مدينة", clue: "مدينة أردنية صناعية" },
+  { word: "العقبة", display: "العقبة", category: "مدينة", clue: "مدينة أردنية ساحلية" },
+  { word: "بترا", display: "بترا", category: "مدينة", clue: "مدينة أردنية أثرية" },
+  { word: "طرابلس", display: "طرابلس", category: "مدينة", clue: "مدينة لبنانية شمالية" },
+  { word: "صيدا", display: "صيدا", category: "مدينة", clue: "مدينة لبنانية ساحلية" },
+  { word: "وهران", display: "وهران", category: "مدينة", clue: "مدينة جزائرية ساحلية" },
+  { word: "قسنطينة", display: "قسنطينة", category: "مدينة", clue: "مدينة جزائرية شرقية" },
+  { word: "عنابة", display: "عنابة", category: "مدينة", clue: "مدينة جزائرية ساحلية" },
+  { word: "فاس", display: "فاس", category: "مدينة", clue: "مدينة مغربية عريقة" },
+  { word: "مراكش", display: "مراكش", category: "مدينة", clue: "مدينة مغربية سياحية" },
+  { word: "طنجة", display: "طنجة", category: "مدينة", clue: "مدينة مغربية شمالية" },
+  { word: "أكادير", display: "أكادير", category: "مدينة", clue: "مدينة مغربية ساحلية" },
+  { word: "الدارالبيضاء", display: "الدار البيضاء", category: "مدينة", clue: "أكبر مدينة مغربية" },
+  { word: "بنغازي", display: "بنغازي", category: "مدينة", clue: "مدينة ليبية شرقية" },
+  { word: "مصراتة", display: "مصراتة", category: "مدينة", clue: "مدينة ليبية ساحلية" },
+  { word: "سبها", display: "سبها", category: "مدينة", clue: "مدينة ليبية جنوبية" },
+  { word: "صفاقس", display: "صفاقس", category: "مدينة", clue: "مدينة تونسية ساحلية" },
+  { word: "سوسة", display: "سوسة", category: "مدينة", clue: "مدينة تونسية سياحية" },
+  { word: "القيروان", display: "القيروان", category: "مدينة", clue: "مدينة تونسية تاريخية" },
+  { word: "اسطنبول", display: "اسطنبول", category: "مدينة", clue: "أكبر مدينة تركية" },
+  { word: "إزمير", display: "إزمير", category: "مدينة", clue: "مدينة تركية ساحلية" },
+  { word: "أنطاليا", display: "أنطاليا", category: "مدينة", clue: "مدينة تركية سياحية" },
+  { word: "أصفهان", display: "أصفهان", category: "مدينة", clue: "مدينة إيرانية تاريخية" },
+  { word: "شيراز", display: "شيراز", category: "مدينة", clue: "مدينة إيرانية بالورد والشعر" },
+  { word: "مشهد", display: "مشهد", category: "مدينة", clue: "مدينة إيرانية مقدسة" },
+  { word: "مومباي", display: "مومباي", category: "مدينة", clue: "أكبر مدينة هندية" },
+  { word: "بنغالور", display: "بنغالور", category: "مدينة", clue: "مدينة هندية تقنية" },
+  { word: "دلهي", display: "دلهي", category: "مدينة", clue: "مدينة هندية عريقة" },
+  { word: "كراتشي", display: "كراتشي", category: "مدينة", clue: "أكبر مدينة باكستانية" },
+  { word: "لاهور", display: "لاهور", category: "مدينة", clue: "مدينة باكستانية ثقافية" },
+  { word: "شنغهاي", display: "شنغهاي", category: "مدينة", clue: "مدينة صينية اقتصادية كبرى" },
+  { word: "هونغكونغ", display: "هونغ كونغ", category: "مدينة", clue: "مدينة صينية عالمية" },
+  { word: "قوانغتشو", display: "قوانغتشو", category: "مدينة", clue: "مدينة صينية جنوبية" },
+  { word: "أوساكا", display: "أوساكا", category: "مدينة", clue: "مدينة يابانية كبرى" },
+  { word: "كيوتو", display: "كيوتو", category: "مدينة", clue: "مدينة يابانية تاريخية" },
+  { word: "يوكوهاما", display: "يوكوهاما", category: "مدينة", clue: "مدينة يابانية ساحلية" },
+  { word: "بوسان", display: "بوسان", category: "مدينة", clue: "مدينة كورية جنوبية ساحلية" },
+  { word: "بانكوك", display: "بانكوك", category: "مدينة", clue: "عاصمة تايلاند السياحية" },
+  { word: "هانوي", display: "هانوي", category: "مدينة", clue: "مدينة فيتنامية شمالية" },
+  { word: "جاكرتا", display: "جاكرتا", category: "مدينة", clue: "أكبر مدينة إندونيسية" },
+  { word: "بالي", display: "بالي", category: "مدينة", clue: "جزيرة إندونيسية سياحية" },
+  { word: "مانيلا", display: "مانيلا", category: "مدينة", clue: "مدينة فلبينية ساحلية" },
+  { word: "لندن", display: "لندن", category: "مدينة", clue: "مدينة بيغ بن الشهيرة" },
+  { word: "مانشستر", display: "مانشستر", category: "مدينة", clue: "مدينة إنجليزية كروية" },
+  { word: "ليفربول", display: "ليفربول", category: "مدينة", clue: "مدينة إنجليزية موسيقية" },
+  { word: "باريس", display: "باريس", category: "مدينة", clue: "مدينة برج إيفل" },
+  { word: "مرسيليا", display: "مرسيليا", category: "مدينة", clue: "مدينة فرنسية ساحلية" },
+  { word: "ليون", display: "ليون", category: "مدينة", clue: "مدينة فرنسية وسطى" },
+  { word: "برلين", display: "برلين", category: "مدينة", clue: "مدينة ألمانية عريقة" },
+  { word: "ميونخ", display: "ميونخ", category: "مدينة", clue: "مدينة ألمانية بافارية" },
+  { word: "هامبورغ", display: "هامبورغ", category: "مدينة", clue: "مدينة ألمانية ساحلية" },
+  { word: "روما", display: "روما", category: "مدينة", clue: "مدينة إيطالية عريقة" },
+  { word: "ميلانو", display: "ميلانو", category: "مدينة", clue: "مدينة إيطالية للموضة" },
+  { word: "نابولي", display: "نابولي", category: "مدينة", clue: "مدينة إيطالية جنوبية" },
+  { word: "البندقية", display: "البندقية", category: "مدينة", clue: "مدينة إيطالية على الماء" },
+  { word: "برشلونة", display: "برشلونة", category: "مدينة", clue: "مدينة إسبانية ساحلية مشهورة" },
+  { word: "فالنسيا", display: "فالنسيا", category: "مدينة", clue: "مدينة إسبانية ساحلية" },
+  { word: "لشبونة", display: "لشبونة", category: "مدينة", clue: "عاصمة البرتغال الساحلية" },
+  { word: "أمستردام", display: "أمستردام", category: "مدينة", clue: "مدينة هولندية بالقنوات" },
+  { word: "فيينا", display: "فيينا", category: "مدينة", clue: "مدينة نمساوية موسيقية" },
+  { word: "زيورخ", display: "زيورخ", category: "مدينة", clue: "مدينة سويسرية مالية" },
+  { word: "أثينا", display: "أثينا", category: "مدينة", clue: "عاصمة اليونان القديمة" },
+  { word: "موسكو", display: "موسكو", category: "مدينة", clue: "مدينة روسية كبرى" },
+  { word: "سانتبطرسبرغ", display: "سانت بطرسبرغ", category: "مدينة", clue: "مدينة روسية تاريخية" },
+  { word: "نيويورك", display: "نيويورك", category: "مدينة", clue: "مدينة ناطحات السحاب الأمريكية" },
+  { word: "شيكاغو", display: "شيكاغو", category: "مدينة", clue: "مدينة أمريكية كبرى" },
+  { word: "بوسطن", display: "بوسطن", category: "مدينة", clue: "مدينة أمريكية عريقة" },
+  { word: "تورونتو", display: "تورونتو", category: "مدينة", clue: "أكبر مدينة كندية" },
+  { word: "فانكوفر", display: "فانكوفر", category: "مدينة", clue: "مدينة كندية ساحلية" },
+];
+
+const ANIMALS = [
+  { word: "أسد", display: "أسد", category: "حيوان", clue: "يلقب بملك الغابة" },
+  { word: "نمر", display: "نمر", category: "حيوان", clue: "قط كبير مخطط سريع الجري" },
+  { word: "فهد", display: "فهد", category: "حيوان", clue: "أسرع حيوان بري" },
+  { word: "فيل", display: "فيل", category: "حيوان", clue: "أكبر حيوان بري بالعالم" },
+  { word: "زرافة", display: "زرافة", category: "حيوان", clue: "أطول حيوان بالعالم" },
+  { word: "قرد", display: "قرد", category: "حيوان", clue: "حيوان ذكي يحب الموز" },
+  { word: "غوريلا", display: "غوريلا", category: "حيوان", clue: "قرد ضخم قوي البنية" },
+  { word: "شمبانزي", display: "شمبانزي", category: "حيوان", clue: "قرد قريب جداً من الإنسان" },
+  { word: "دب", display: "دب", category: "حيوان", clue: "حيوان كبير يحب العسل" },
+  { word: "باندا", display: "باندا", category: "حيوان", clue: "دب صيني يأكل الخيزران" },
+  { word: "ذئب", display: "ذئب", category: "حيوان", clue: "يعيش بقطيع ويعوي ليلاً" },
+  { word: "ثعلب", display: "ثعلب", category: "حيوان", clue: "حيوان ماكر بذيل كثيف" },
+  { word: "أرنب", display: "أرنب", category: "حيوان", clue: "حيوان صغير أذناه طويلتان" },
+  { word: "غزال", display: "غزال", category: "حيوان", clue: "حيوان رشيق سريع الجري" },
+  { word: "وعل", display: "وعل", category: "حيوان", clue: "حيوان جبلي ذو قرون" },
+  { word: "جمل", display: "جمل", category: "حيوان", clue: "يلقب بسفينة الصحراء" },
+  { word: "حصان", display: "حصان", category: "حيوان", clue: "يُستخدم للركوب والسباق" },
+  { word: "حمار", display: "حمار", category: "حيوان", clue: "حيوان أليف يستخدم للحمل" },
+  { word: "بغل", display: "بغل", category: "حيوان", clue: "نتاج تزاوج حصان وحمار" },
+  { word: "بقرة", display: "بقرة", category: "حيوان", clue: "حيوان أليف يعطي الحليب" },
+  { word: "ثور", display: "ثور", category: "حيوان", clue: "ذكر البقر القوي" },
+  { word: "خروف", display: "خروف", category: "حيوان", clue: "حيوان أليف يربى للصوف واللحم" },
+  { word: "ماعز", display: "ماعز", category: "حيوان", clue: "حيوان أليف يعطي الحليب واللحم" },
+  { word: "قطة", display: "قطة", category: "حيوان", clue: "حيوان أليف يموء" },
+  { word: "كلب", display: "كلب", category: "حيوان", clue: "يوصف بأوفى صديق للإنسان" },
+  { word: "خنزير", display: "خنزير", category: "حيوان", clue: "حيوان أليف يربى للحوم" },
+  { word: "فأر", display: "فأر", category: "حيوان", clue: "قارض صغير يحب الجبن" },
+  { word: "جرذ", display: "جرذ", category: "حيوان", clue: "قارض أكبر من الفأر" },
+  { word: "سنجاب", display: "سنجاب", category: "حيوان", clue: "حيوان صغير يخزن المكسرات" },
+  { word: "قنفذ", display: "قنفذ", category: "حيوان", clue: "حيوان صغير مغطى بالأشواك" },
+  { word: "خفاش", display: "خفاش", category: "حيوان", clue: "ثديي يطير ليلاً" },
+  { word: "نسر", display: "نسر", category: "حيوان", clue: "طائر جارح قوي البصر" },
+  { word: "صقر", display: "صقر", category: "حيوان", clue: "طائر جارح يستخدم بالصيد" },
+  { word: "بومة", display: "بومة", category: "حيوان", clue: "طائر ليلي حكيم بعيونه الكبيرة" },
+  { word: "غراب", display: "غراب", category: "حيوان", clue: "طائر أسود ذكي" },
+  { word: "حمامة", display: "حمامة", category: "حيوان", clue: "طائر رمز السلام" },
+  { word: "عصفور", display: "عصفور", category: "حيوان", clue: "طائر صغير مغرد" },
+  { word: "ببغاء", display: "ببغاء", category: "حيوان", clue: "طائر ملون يقلد الكلام" },
+  { word: "طاووس", display: "طاووس", category: "حيوان", clue: "طائر بذيل ملون جميل" },
+  { word: "بطة", display: "بطة", category: "حيوان", clue: "طائر مائي يسبح ويصدر صوتاً مميزاً" },
+  { word: "إوزة", display: "إوزة", category: "حيوان", clue: "طائر مائي أكبر من البطة" },
+  { word: "دجاجة", display: "دجاجة", category: "حيوان", clue: "طائر أليف يبيض" },
+  { word: "ديك", display: "ديك", category: "حيوان", clue: "ذكر الدجاج يصيح صباحاً" },
+  { word: "رومي", display: "رومي", category: "حيوان", clue: "طائر أليف كبير الحجم" },
+  { word: "نعامة", display: "نعامة", category: "حيوان", clue: "أكبر طائر بالعالم لا يطير" },
+  { word: "بطريق", display: "بطريق", category: "حيوان", clue: "طائر لا يطير يعيش بالقطب الجنوبي" },
+  { word: "فلامنغو", display: "فلامنغو", category: "حيوان", clue: "طائر وردي طويل الأرجل" },
+  { word: "دولفين", display: "دولفين", category: "حيوان", clue: "حيوان بحري ذكي وودود" },
+  { word: "حوت", display: "حوت", category: "حيوان", clue: "أكبر حيوان يعيش بالمحيط" },
+  { word: "قرش", display: "قرش", category: "حيوان", clue: "سمكة مفترسة كبيرة" },
+  { word: "أخطبوط", display: "أخطبوط", category: "حيوان", clue: "حيوان بحري له ثمانية أذرع" },
+  { word: "قنديل", display: "قنديل", category: "حيوان", clue: "حيوان بحري شفاف لاسع" },
+  { word: "سلطعون", display: "سلطعون", category: "حيوان", clue: "حيوان بحري له مخالب" },
+  { word: "سمكة", display: "سمكة", category: "حيوان", clue: "حيوان مائي يتنفس بالخياشيم" },
+  { word: "تونة", display: "تونة", category: "حيوان", clue: "سمكة كبيرة تعيش بالمحيطات" },
+  { word: "سلمون", display: "سلمون", category: "حيوان", clue: "سمكة تسبح عكس التيار للتكاثر" },
+  { word: "تمساح", display: "تمساح", category: "حيوان", clue: "زاحف مفترس يعيش بالأنهار" },
+  { word: "سلحفاة", display: "سلحفاة", category: "حيوان", clue: "زاحف بطيء له درع صلب" },
+  { word: "ثعبان", display: "ثعبان", category: "حيوان", clue: "زاحف طويل بلا أرجل" },
+  { word: "حرباء", display: "حرباء", category: "حيوان", clue: "زاحف يغير لونه للتمويه" },
+  { word: "ضب", display: "ضب", category: "حيوان", clue: "زاحف صحراوي عربي معروف" },
+  { word: "سحلية", display: "سحلية", category: "حيوان", clue: "زاحف صغير سريع الحركة" },
+  { word: "ضفدع", display: "ضفدع", category: "حيوان", clue: "برمائي يقفز ويصدر نقيقاً" },
+  { word: "علجوم", display: "علجوم", category: "حيوان", clue: "برمائي شبيه بالضفدع خشن الجلد" },
+  { word: "نحلة", display: "نحلة", category: "حيوان", clue: "حشرة تصنع العسل" },
+  { word: "فراشة", display: "فراشة", category: "حيوان", clue: "حشرة ملونة الأجنحة" },
+  { word: "نملة", display: "نملة", category: "حيوان", clue: "حشرة صغيرة تعمل بجماعات" },
+  { word: "يعسوب", display: "يعسوب", category: "حيوان", clue: "حشرة طائرة تعيش قرب الماء" },
+  { word: "جندب", display: "جندب", category: "حيوان", clue: "حشرة تقفز وتصدر صوتاً" },
+  { word: "صرصور", display: "صرصور", category: "حيوان", clue: "حشرة منزلية مزعجة" },
+  { word: "عنكبوت", display: "عنكبوت", category: "حيوان", clue: "مفصلي ثماني الأرجل ينسج الشبكة" },
+  { word: "عقرب", display: "عقرب", category: "حيوان", clue: "مفصلي لاسع يعيش بالصحراء" },
+  { word: "قندس", display: "قندس", category: "حيوان", clue: "حيوان يبني السدود بالأنهار" },
+  { word: "قضاعة", display: "قضاعة", category: "حيوان", clue: "ثديي مائي يسبح بمهارة قرب الأنهار" },
+  { word: "خلد", display: "خلد", category: "حيوان", clue: "حيوان صغير يحفر تحت الأرض" },
+  { word: "وطواط", display: "وطواط", category: "حيوان", clue: "اسم آخر للخفاش" },
+  { word: "زرد", display: "زرد", category: "حيوان", clue: "حيوان مخطط شبيه بالحصان" },
+  { word: "كنغر", display: "كنغر", category: "حيوان", clue: "حيوان أسترالي يقفز ويحمل صغاره بجراب" },
+  { word: "كوالا", display: "كوالا", category: "حيوان", clue: "حيوان أسترالي يعيش على أشجار الأوكالبتوس" },
+  { word: "سمور", display: "سمور", category: "حيوان", clue: "حيوان فروه ثمين يعيش قرب الماء" },
+  { word: "أيل", display: "أيل", category: "حيوان", clue: "حيوان بري كبير له قرون متفرعة" },
+  { word: "جاموس", display: "جاموس", category: "حيوان", clue: "حيوان ضخم يشبه الثور البري" },
+  { word: "بجعة", display: "بجعة", category: "حيوان", clue: "طائر مائي أبيض طويل العنق" },
+  { word: "كركي", display: "كركي", category: "حيوان", clue: "طائر طويل الأرجل يهاجر مسافات بعيدة" },
+  { word: "لقلق", display: "لقلق", category: "حيوان", clue: "طائر طويل الساقين يبني عشه على الأسطح" },
+  { word: "هدهد", display: "هدهد", category: "حيوان", clue: "طائر صغير متوج ورد ذكره بالقرآن" },
+  { word: "يمامة", display: "يمامة", category: "حيوان", clue: "طائر شبيه بالحمامة" },
+  { word: "دراج", display: "دراج", category: "حيوان", clue: "طائر بري ملون الريش" },
+  { word: "سمان", display: "سمان", category: "حيوان", clue: "طائر صغير يعيش بالحقول" },
+  { word: "كركدن", display: "كركدن", category: "حيوان", clue: "حيوان ضخم له قرن على أنفه" },
+  { word: "مها", display: "مها", category: "حيوان", clue: "غزال صحراوي أبيض نادر" },
+  { word: "ريم", display: "ريم", category: "حيوان", clue: "غزال صغير رشيق" },
+  { word: "وبر", display: "وبر", category: "حيوان", clue: "حيوان صغير يشبه الأرنب يعيش بالصخور" },
+  { word: "بلبل", display: "بلبل", category: "حيوان", clue: "طائر مغرد صغير محبوب" },
+  { word: "كناري", display: "كناري", category: "حيوان", clue: "طائر صغير أصفر يشتهر بغنائه" },
+  { word: "سرطان", display: "سرطان", category: "حيوان", clue: "حيوان بحري بمخالب يمشي بشكل جانبي" },
+  { word: "حبار", display: "حبار", category: "حيوان", clue: "حيوان بحري طري الجسم بعشرة أذرع" },
+  { word: "إسفنج", display: "إسفنج", category: "حيوان", clue: "حيوان بحري بسيط يعيش ملتصقاً بالصخور" },
+  { word: "حلزون", display: "حلزون", category: "حيوان", clue: "رخوي بطيء يحمل بيته على ظهره" },
+  { word: "بزاقة", display: "بزاقة", category: "حيوان", clue: "رخوي بطيء بلا صدفة" },
+];
+
+const JOBS = [
+  { word: "طبيب", display: "طبيب", category: "مهنة", clue: "يعالج المرضى" },
+  { word: "جراح", display: "جراح", category: "مهنة", clue: "طبيب يجري العمليات" },
+  { word: "ممرضة", display: "ممرضة", category: "مهنة", clue: "تساعد الطبيب وتعتني بالمرضى" },
+  { word: "صيدلي", display: "صيدلي", category: "مهنة", clue: "يصرف الأدوية" },
+  { word: "مهندس", display: "مهندس", category: "مهنة", clue: "يصمم المباني والمشاريع" },
+  { word: "معماري", display: "معماري", category: "مهنة", clue: "يصمم شكل المباني" },
+  { word: "معلم", display: "معلم", category: "مهنة", clue: "ينقل العلم للطلاب" },
+  { word: "أستاذ", display: "أستاذ", category: "مهنة", clue: "يُدرّس بالجامعة" },
+  { word: "محامي", display: "محامي", category: "مهنة", clue: "يدافع عن الناس بالمحكمة" },
+  { word: "قاضي", display: "قاضي", category: "مهنة", clue: "يفصل بالأحكام بالمحكمة" },
+  { word: "شرطي", display: "شرطي", category: "مهنة", clue: "يحافظ على الأمن" },
+  { word: "جندي", display: "جندي", category: "مهنة", clue: "يدافع عن الوطن" },
+  { word: "إطفائي", display: "إطفائي", category: "مهنة", clue: "يطفئ الحرائق وينقذ الناس" },
+  { word: "طيار", display: "طيار", category: "مهنة", clue: "يقود الطائرة" },
+  { word: "مضيفة", display: "مضيفة", category: "مهنة", clue: "تخدم الركاب بالطائرة" },
+  { word: "بحار", display: "بحار", category: "مهنة", clue: "يعمل على متن السفن" },
+  { word: "صياد", display: "صياد", category: "مهنة", clue: "يصطاد الأسماك" },
+  { word: "نجار", display: "نجار", category: "مهنة", clue: "يصنع الأثاث من الخشب" },
+  { word: "حداد", display: "حداد", category: "مهنة", clue: "يشتغل بتشكيل الحديد" },
+  { word: "سباك", display: "سباك", category: "مهنة", clue: "يصلح أنابيب المياه" },
+  { word: "كهربائي", display: "كهربائي", category: "مهنة", clue: "يصلح الأعطال الكهربائية" },
+  { word: "خباز", display: "خباز", category: "مهنة", clue: "يصنع الخبز" },
+  { word: "طباخ", display: "طباخ", category: "مهنة", clue: "يحضّر الطعام" },
+  { word: "نادل", display: "نادل", category: "مهنة", clue: "يقدّم الطعام بالمطعم" },
+  { word: "مصور", display: "مصور", category: "مهنة", clue: "يلتقط الصور" },
+  { word: "رسام", display: "رسام", category: "مهنة", clue: "يرسم اللوحات" },
+  { word: "نحات", display: "نحات", category: "مهنة", clue: "يصنع التماثيل" },
+  { word: "كاتب", display: "كاتب", category: "مهنة", clue: "يؤلف الكتب والقصص" },
+  { word: "شاعر", display: "شاعر", category: "مهنة", clue: "ينظم الشعر" },
+  { word: "صحفي", display: "صحفي", category: "مهنة", clue: "يكتب الأخبار" },
+  { word: "مذيع", display: "مذيع", category: "مهنة", clue: "يقدّم البرامج بالتلفاز أو الراديو" },
+  { word: "ممثل", display: "ممثل", category: "مهنة", clue: "يمثل بالأفلام والمسرحيات" },
+  { word: "مخرج", display: "مخرج", category: "مهنة", clue: "يشرف على إخراج الأفلام" },
+  { word: "مغني", display: "مغني", category: "مهنة", clue: "يؤدي الأغاني" },
+  { word: "موسيقي", display: "موسيقي", category: "مهنة", clue: "يعزف الآلات الموسيقية" },
+  { word: "راقص", display: "راقص", category: "مهنة", clue: "يؤدي فنون الرقص" },
+  { word: "مبرمج", display: "مبرمج", category: "مهنة", clue: "يكتب أكواد البرمجة" },
+  { word: "محاسب", display: "محاسب", category: "مهنة", clue: "يدير الحسابات المالية" },
+  { word: "مصرفي", display: "مصرفي", category: "مهنة", clue: "يعمل بالبنك" },
+  { word: "اقتصادي", display: "اقتصادي", category: "مهنة", clue: "يحلل الأسواق والمال" },
+  { word: "مزارع", display: "مزارع", category: "مهنة", clue: "يزرع الأرض ويحصد المحاصيل" },
+  { word: "فلاح", display: "فلاح", category: "مهنة", clue: "يعمل بالزراعة" },
+  { word: "راعي", display: "راعي", category: "مهنة", clue: "يرعى الأغنام والماشية" },
+  { word: "بيطري", display: "بيطري", category: "مهنة", clue: "يعالج الحيوانات" },
+  { word: "صيدلاني", display: "صيدلاني", category: "مهنة", clue: "اسم آخر للصيدلي" },
+  { word: "مترجم", display: "مترجم", category: "مهنة", clue: "ينقل الكلام من لغة لأخرى" },
+  { word: "سائق", display: "سائق", category: "مهنة", clue: "يقود السيارات والمركبات" },
+  { word: "ميكانيكي", display: "ميكانيكي", category: "مهنة", clue: "يصلح السيارات" },
+  { word: "مساح", display: "مساح", category: "مهنة", clue: "يقيس الأراضي والمساحات" },
+  { word: "خياط", display: "خياط", category: "مهنة", clue: "يفصّل ويخيط الملابس" },
+  { word: "حلاق", display: "حلاق", category: "مهنة", clue: "يقص الشعر" },
+  { word: "مصفف", display: "مصفف", category: "مهنة", clue: "يصمم تسريحات الشعر" },
+  { word: "عامل", display: "عامل", category: "مهنة", clue: "يعمل بالمصانع والورش" },
+  { word: "بناء", display: "بناء", category: "مهنة", clue: "يبني الجدران والمنازل" },
+  { word: "دهان", display: "دهان", category: "مهنة", clue: "يطلي الجدران بالدهان" },
+  { word: "جيولوجي", display: "جيولوجي", category: "مهنة", clue: "يدرس طبقات الأرض والصخور" },
+  { word: "فلكي", display: "فلكي", category: "مهنة", clue: "يدرس النجوم والكواكب" },
+  { word: "عالم", display: "عالم", category: "مهنة", clue: "يجري الأبحاث العلمية" },
+  { word: "كيميائي", display: "كيميائي", category: "مهنة", clue: "يجري تجارب كيميائية" },
+  { word: "فيزيائي", display: "فيزيائي", category: "مهنة", clue: "يدرس قوانين الفيزياء" },
+  { word: "مؤرخ", display: "مؤرخ", category: "مهنة", clue: "يدرس أحداث الماضي" },
+  { word: "محقق", display: "محقق", category: "مهنة", clue: "يحل الجرائم والألغاز" },
+  { word: "قائد", display: "قائد", category: "مهنة", clue: "يقود فريقاً أو جيشاً" },
+  { word: "سفير", display: "سفير", category: "مهنة", clue: "يمثل بلده بالخارج" },
+  { word: "وزير", display: "وزير", category: "مهنة", clue: "يدير وزارة بالحكومة" },
+  { word: "رئيس", display: "رئيس", category: "مهنة", clue: "يقود الدولة أو المؤسسة" },
+  { word: "مدير", display: "مدير", category: "مهنة", clue: "يدير شركة أو مؤسسة" },
+  { word: "موظف", display: "موظف", category: "مهنة", clue: "يعمل بوظيفة إدارية" },
+  { word: "سكرتير", display: "سكرتير", category: "مهنة", clue: "ينظم أعمال المدير ومواعيده" },
+  { word: "محرر", display: "محرر", category: "مهنة", clue: "يراجع وينشر النصوص" },
+  { word: "ناشر", display: "ناشر", category: "مهنة", clue: "ينشر الكتب والمجلات" },
+  { word: "مصمم", display: "مصمم", category: "مهنة", clue: "يبتكر تصاميم إبداعية" },
+  { word: "رياضي", display: "رياضي", category: "مهنة", clue: "يمارس الرياضة باحتراف" },
+  { word: "مدرب", display: "مدرب", category: "مهنة", clue: "يدرّب الرياضيين والفرق" },
+  { word: "حكم", display: "حكم", category: "مهنة", clue: "يحكم المباريات الرياضية" },
+  { word: "لاعب", display: "لاعب", category: "مهنة", clue: "يمارس رياضة الفريق" },
+  { word: "متسلق", display: "متسلق", category: "مهنة", clue: "يتسلق الجبال باحترافية" },
+  { word: "غواص", display: "غواص", category: "مهنة", clue: "يغوص بأعماق البحار" },
+  { word: "بستاني", display: "بستاني", category: "مهنة", clue: "يعتني بالحدائق والنباتات" },
+  { word: "نحال", display: "نحال", category: "مهنة", clue: "يربي النحل وينتج العسل" },
+  { word: "مسعف", display: "مسعف", category: "مهنة", clue: "ينقذ المصابين بالطوارئ" },
+  { word: "مذيعة", display: "مذيعة", category: "مهنة", clue: "تقدّم البرامج الإخبارية" },
+  { word: "مهندسمعماري", display: "مهندس معماري", category: "مهنة", clue: "يصمم واجهات وهيكل المباني" },
+  { word: "مهندسزراعي", display: "مهندس زراعي", category: "مهنة", clue: "يشرف على تطوير الزراعة" },
+  { word: "عالمآثار", display: "عالم آثار", category: "مهنة", clue: "ينقب عن الآثار القديمة" },
+  { word: "مبرمجألعاب", display: "مبرمج ألعاب", category: "مهنة", clue: "يصنع ألعاب الفيديو" },
+  { word: "مهندسصوت", display: "مهندس صوت", category: "مهنة", clue: "يتحكم بجودة الصوت بالتسجيلات" },
+  { word: "منسقموسيقى", display: "منسق موسيقى", category: "مهنة", clue: "يمزج الموسيقى بالحفلات" },
+  { word: "مرشدسياحي", display: "مرشد سياحي", category: "مهنة", clue: "يدلّ السياح على المعالم" },
+  { word: "عاملنظافة", display: "عامل نظافة", category: "مهنة", clue: "ينظف الشوارع والمرافق العامة" },
+  { word: "خبيرتجميل", display: "خبير تجميل", category: "مهنة", clue: "يقدم خدمات العناية بالبشرة" },
+  { word: "مصممأزياء", display: "مصمم أزياء", category: "مهنة", clue: "يصمم الملابس والموضة" },
+  { word: "مساعدطبي", display: "مساعد طبي", category: "مهنة", clue: "يساعد الطاقم الطبي بالمستشفى" },
+  { word: "طبيبأسنان", display: "طبيب أسنان", category: "مهنة", clue: "يعالج مشاكل الأسنان" },
+  { word: "أخصائينفسي", display: "أخصائي نفسي", category: "مهنة", clue: "يعالج المشاكل النفسية" },
+  { word: "مهندسمدني", display: "مهندس مدني", category: "مهنة", clue: "يشرف على بناء الطرق والجسور" },
+  { word: "محللبيانات", display: "محلل بيانات", category: "مهنة", clue: "يحلل البيانات الرقمية" },
+  { word: "مهندسكهرباء", display: "مهندس كهرباء", category: "مهنة", clue: "يصمم الأنظمة الكهربائية" },
+  { word: "مبرمجويب", display: "مبرمج ويب", category: "مهنة", clue: "يطوّر مواقع الإنترنت" },
+  { word: "محللمالي", display: "محلل مالي", category: "مهنة", clue: "يقيّم الأوضاع المالية للشركات" },
+];
+
+const FRUITS = [
+  { word: "تفاح", display: "تفاح", category: "فاكهة", clue: "فاكهة يقال إنها تبعد الطبيب عنك" },
+  { word: "موز", display: "موز", category: "فاكهة", clue: "فاكهة صفراء طويلة غنية بالبوتاسيوم" },
+  { word: "برتقال", display: "برتقال", category: "فاكهة", clue: "فاكهة حمضية غنية بفيتامين سي" },
+  { word: "عنب", display: "عنب", category: "فاكهة", clue: "فاكهة صغيرة يُصنع منها الزبيب" },
+  { word: "فراولة", display: "فراولة", category: "فاكهة", clue: "فاكهة حمراء صغيرة محببة للأطفال" },
+  { word: "أناناس", display: "أناناس", category: "فاكهة", clue: "فاكهة استوائية ذات قشرة شوكية" },
+  { word: "مانجو", display: "مانجو", category: "فاكهة", clue: "فاكهة استوائية صفراء حلوة المذاق" },
+  { word: "بطيخ", display: "بطيخ", category: "فاكهة", clue: "فاكهة صيفية كبيرة حمراء من الداخل" },
+  { word: "شمام", display: "شمام", category: "فاكهة", clue: "فاكهة صيفية برائحة مميزة" },
+  { word: "كيوي", display: "كيوي", category: "فاكهة", clue: "فاكهة خضراء صغيرة بذورها سوداء" },
+  { word: "رمان", display: "رمان", category: "فاكهة", clue: "فاكهة حبوبها حمراء كالياقوت" },
+  { word: "إجاص", display: "إجاص", category: "فاكهة", clue: "فاكهة خريفية تُعرف أيضاً بالكمثرى" },
+  { word: "خوخ", display: "خوخ", category: "فاكهة", clue: "فاكهة صيفية مخملية القشرة" },
+  { word: "مشمش", display: "مشمش", category: "فاكهة", clue: "فاكهة صيفية صغيرة برتقالية اللون" },
+  { word: "ليمون", display: "ليمون", category: "فاكهة", clue: "فاكهة حامضة تُستخدم بالعصائر" },
+  { word: "جوافة", display: "جوافة", category: "فاكهة", clue: "فاكهة استوائية خضراء القشرة" },
+  { word: "كرز", display: "كرز", category: "فاكهة", clue: "فاكهة حمراء صغيرة بنواة" },
+  { word: "تين", display: "تين", category: "فاكهة", clue: "فاكهة حلوة تؤكل طازجة أو مجففة" },
+  { word: "بلح", display: "بلح", category: "فاكهة", clue: "اسم آخر للتمر الطازج" },
+  { word: "تمر", display: "تمر", category: "فاكهة", clue: "فاكهة صحراوية حلوة تنضج على النخيل" },
+  { word: "يوسفي", display: "يوسفي", category: "فاكهة", clue: "فاكهة حمضية صغيرة سهلة التقشير" },
+  { word: "كمثرى", display: "كمثرى", category: "فاكهة", clue: "فاكهة خريفية بشكل مميز" },
+  { word: "سفرجل", display: "سفرجل", category: "فاكهة", clue: "فاكهة خريفية صلبة تُطبخ غالباً" },
+  { word: "توت", display: "توت", category: "فاكهة", clue: "فاكهة صغيرة تنمو بعناقيد" },
+  { word: "بابايا", display: "بابايا", category: "فاكهة", clue: "فاكهة استوائية برتقالية بذورها سوداء" },
+  { word: "كاكا", display: "كاكا", category: "فاكهة", clue: "فاكهة برتقالية تشبه الطماطم بالشكل" },
+  { word: "قشطة", display: "قشطة", category: "فاكهة", clue: "فاكهة استوائية خضراء قشرتها متعرجة" },
+  { word: "رامبوتان", display: "رامبوتان", category: "فاكهة", clue: "فاكهة استوائية حمراء ذات زوائد شعرية" },
+  { word: "دوريان", display: "دوريان", category: "فاكهة", clue: "فاكهة استوائية برائحة قوية وقشرة شائكة" },
+  { word: "لونجان", display: "لونجان", category: "فاكهة", clue: "فاكهة استوائية صغيرة شفافة اللب" },
+  { word: "ليتشي", display: "ليتشي", category: "فاكهة", clue: "فاكهة استوائية حمراء القشرة بيضاء اللب" },
+  { word: "مانجوستين", display: "مانجوستين", category: "فاكهة", clue: "فاكهة استوائية أرجوانية حلوة المذاق" },
+  { word: "عليق", display: "عليق", category: "فاكهة", clue: "اسم آخر للتوت الشائك" },
+  { word: "خروب", display: "خروب", category: "فاكهة", clue: "فاكهة بنية تصنع منها الدبس" },
+  { word: "زعرور", display: "زعرور", category: "فاكهة", clue: "فاكهة حمراء صغيرة تنمو بالجبال" },
+  { word: "نبق", display: "نبق", category: "فاكهة", clue: "فاكهة صغيرة صفراء تنمو على شجر السدر" },
+  { word: "جميز", display: "جميز", category: "فاكهة", clue: "فاكهة شبيهة بالتين تنمو على شجر ضخم" },
+  { word: "فرصاد", display: "فرصاد", category: "فاكهة", clue: "اسم آخر للتوت" },
+  { word: "أفوكادو", display: "أفوكادو", category: "فاكهة", clue: "فاكهة خضراء دهنية تُستخدم بالسلطات" },
+  { word: "برقوق", display: "برقوق", category: "فاكهة", clue: "فاكهة صيفية أرجوانية أو صفراء" },
+  { word: "قيصي", display: "قيصي", category: "فاكهة", clue: "اسم آخر للمشمش المجفف" },
+  { word: "كباد", display: "كباد", category: "فاكهة", clue: "فاكهة حمضية كبيرة تشبه الليمون" },
+  { word: "نارنج", display: "نارنج", category: "فاكهة", clue: "فاكهة حمضية مرة تشبه البرتقال" },
+  { word: "شيكوزا", display: "شيكوزا", category: "فاكهة", clue: "فاكهة استوائية بنية حلوة جداً المذاق" },
+  { word: "فيجوا", display: "فيجوا", category: "فاكهة", clue: "فاكهة خضراء صغيرة ذات نكهة مميزة" },
+  { word: "عناب", display: "عناب", category: "فاكهة", clue: "فاكهة صغيرة حمراء حلوة تشبه التمر" },
+  { word: "دوم", display: "دوم", category: "فاكهة", clue: "فاكهة صحراوية بنية القشرة صلبة" },
+  { word: "قراصيا", display: "قراصيا", category: "فاكهة", clue: "برقوق مجفف يُستخدم بالحلويات" },
+  { word: "دراق", display: "دراق", category: "فاكهة", clue: "اسم آخر لفاكهة الخوخ" },
+  { word: "جوزالهند", display: "جوز الهند", category: "فاكهة", clue: "فاكهة استوائية بقشرة صلبة وماء بداخلها" },
+  { word: "ليمونأخضر", display: "ليمون أخضر", category: "فاكهة", clue: "فاكهة حامضة أصغر من الليمون العادي" },
+  { word: "جريبفروت", display: "جريب فروت", category: "فاكهة", clue: "فاكهة حمضية كبيرة مرة الطعم قليلاً" },
+  { word: "توتالعليق", display: "توت العليق", category: "فاكهة", clue: "فاكهة حمراء صغيرة شائكة الشجيرة" },
+  { word: "توتأزرق", display: "توت أزرق", category: "فاكهة", clue: "فاكهة زرقاء صغيرة غنية بمضادات الأكسدة" },
+  { word: "جاكفروت", display: "جاك فروت", category: "فاكهة", clue: "أكبر فاكهة شجرية بالعالم" },
+  { word: "كرزأسود", display: "كرز أسود", category: "فاكهة", clue: "نوع داكن اللون من الكرز" },
+  { word: "قصبالسكر", display: "قصب السكر", category: "فاكهة", clue: "نبات حلو يُستخرج منه السكر" },
+  { word: "طماطمشيري", display: "طماطم شيري", category: "فاكهة", clue: "طماطم صغيرة حلوة المذاق" },
+  { word: "عنبأخضر", display: "عنب أخضر", category: "فاكهة", clue: "نوع فاتح اللون من العنب" },
+  { word: "عنبأسود", display: "عنب أسود", category: "فاكهة", clue: "نوع داكن اللون من العنب" },
+  { word: "خوخأصفر", display: "خوخ أصفر", category: "فاكهة", clue: "نوع أصفر اللب من الخوخ" },
+  { word: "موزأحمر", display: "موز أحمر", category: "فاكهة", clue: "نوع نادر أحمر القشرة من الموز" },
+  { word: "تفاحأخضر", display: "تفاح أخضر", category: "فاكهة", clue: "نوع حامض من التفاح" },
+  { word: "برتقالدموي", display: "برتقال دموي", category: "فاكهة", clue: "نوع من البرتقال بلب أحمر داكن" },
+  { word: "ليمونهندي", display: "ليمون هندي", category: "فاكهة", clue: "فاكهة حمضية كبيرة صفراء" },
+  { word: "يوسفيصيني", display: "يوسفي صيني", category: "فاكهة", clue: "نوع صغير حلو من اليوسفي" },
+  { word: "فاكهةالعاطفة", display: "فاكهة العاطفة", category: "فاكهة", clue: "فاكهة استوائية حامضة حلوة بقشرة أرجوانية" },
+  { word: "تفاحصيني", display: "تفاح صيني", category: "فاكهة", clue: "فاكهة صغيرة حمراء تشبه التفاح المصغّر" },
+  { word: "موزجنة", display: "موز جنة", category: "فاكهة", clue: "نوع كبير من الموز يُطبخ قبل الأكل" },
+  { word: "تفاحالتنين", display: "تفاح التنين", category: "فاكهة", clue: "فاكهة استوائية وردية بنقاط سوداء" },
+  { word: "كرزأصفر", display: "كرز أصفر", category: "فاكهة", clue: "نوع فاتح اللون من الكرز" },
+  { word: "خوخصيني", display: "خوخ صيني", category: "فاكهة", clue: "فاكهة صغيرة مسطحة الشكل من فصيلة الخوخ" },
+  { word: "عنبالثعلب", display: "عنب الثعلب", category: "فاكهة", clue: "فاكهة صغيرة حامضة خضراء أو حمراء" },
+  { word: "توتبري", display: "توت بري", category: "فاكهة", clue: "فاكهة حمراء حامضة تستخدم بالعصائر" },
+  { word: "تينشوكي", display: "تين شوكي", category: "فاكهة", clue: "فاكهة الصبار ذات القشرة الشائكة" },
+  { word: "جوافةحمراء", display: "جوافة حمراء", category: "فاكهة", clue: "نوع أحمر اللب من الجوافة" },
+  { word: "جوافةبيضاء", display: "جوافة بيضاء", category: "فاكهة", clue: "نوع أبيض اللب من الجوافة" },
+  { word: "بطيخأصفر", display: "بطيخ أصفر", category: "فاكهة", clue: "نوع أصفر اللب من البطيخ" },
+  { word: "مانجوأحمر", display: "مانجو أحمر", category: "فاكهة", clue: "نوع أحمر القشرة من المانجو" },
+  { word: "باباياحمراء", display: "بابايا حمراء", category: "فاكهة", clue: "نوع أحمر اللب من البابايا" },
+  { word: "رمانحامض", display: "رمان حامض", category: "فاكهة", clue: "نوع حامض المذاق من الرمان" },
+  { word: "رمانحلو", display: "رمان حلو", category: "فاكهة", clue: "نوع حلو المذاق من الرمان" },
+  { word: "أناناسذهبي", display: "أناناس ذهبي", category: "فاكهة", clue: "نوع حلو المذاق من الأناناس" },
+  { word: "موزصغير", display: "موز صغير", category: "فاكهة", clue: "نوع صغير الحجم حلو من الموز" },
+  { word: "فراولةبيضاء", display: "فراولة بيضاء", category: "فاكهة", clue: "نوع نادر أبيض اللون من الفراولة" },
+  { word: "كرزبري", display: "كرز بري", category: "فاكهة", clue: "نوع حامض ينمو بشكل بري من الكرز" },
+  { word: "تفاحأصفر", display: "تفاح أصفر", category: "فاكهة", clue: "نوع أصفر القشرة من التفاح" },
+  { word: "عنببلابذور", display: "عنب بلا بذور", category: "فاكهة", clue: "نوع من العنب لا يحتوي على بذور" },
+  { word: "مشمشمجفف", display: "مشمش مجفف", category: "فاكهة", clue: "مشمش يُجفف تحت الشمس ليُحفظ طويلاً" },
+  { word: "تفاحمجفف", display: "تفاح مجفف", category: "فاكهة", clue: "تفاح مقطع ومجفف كوجبة خفيفة" },
+  { word: "خوخمجفف", display: "خوخ مجفف", category: "فاكهة", clue: "خوخ مجفف يُستخدم بالحلى" },
+  { word: "تينمجفف", display: "تين مجفف", category: "فاكهة", clue: "تين مجفف محشو أحياناً بالمكسرات" },
+  { word: "موزمجفف", display: "موز مجفف", category: "فاكهة", clue: "موز مقطع شرائح ومجفف" },
+  { word: "عنبمجفف", display: "عنب مجفف", category: "فاكهة", clue: "اسم آخر للزبيب" },
+  { word: "أناناسمجفف", display: "أناناس مجفف", category: "فاكهة", clue: "أناناس مقطع حلقات ومجفف" },
+  { word: "مانجومجفف", display: "مانجو مجفف", category: "فاكهة", clue: "مانجو مقطع شرائح ومجفف حلو المذاق" },
+  { word: "جوزالهندالمجفف", display: "جوز الهند المجفف", category: "فاكهة", clue: "برش جوز الهند المجفف يُستخدم بالحلويات" },
+  { word: "ليمونمجفف", display: "ليمون مجفف", category: "فاكهة", clue: "ليمون مجفف يُستخدم بالطبخ الخليجي" },
+  { word: "برتقالمجفف", display: "برتقال مجفف", category: "فاكهة", clue: "شرائح برتقال مجففة تُستخدم للتزيين" },
+  { word: "كرزمجفف", display: "كرز مجفف", category: "فاكهة", clue: "كرز مجفف يُضاف للمخبوزات" },
+];
+
+const VEGGIES = [
+  { word: "طماطم", display: "طماطم", category: "خضار وأعشاب", clue: "خضار أحمر يدخل بمعظم الأطباق" },
+  { word: "خيار", display: "خيار", category: "خضار وأعشاب", clue: "خضار أخضر منعش يؤكل بالسلطة" },
+  { word: "بصل", display: "بصل", category: "خضار وأعشاب", clue: "خضار يجعلك تبكي عند تقطيعه" },
+  { word: "ثوم", display: "ثوم", category: "خضار وأعشاب", clue: "يضيف نكهة قوية للطعام" },
+  { word: "جزر", display: "جزر", category: "خضار وأعشاب", clue: "خضار برتقالي مفيد للعين" },
+  { word: "بطاطا", display: "بطاطا", category: "خضار وأعشاب", clue: "خضار جذري يُقلى ويُهرس" },
+  { word: "باذنجان", display: "باذنجان", category: "خضار وأعشاب", clue: "خضار بنفسجي يُستخدم بالمقلوبة" },
+  { word: "فلفل", display: "فلفل", category: "خضار وأعشاب", clue: "خضار حاد أو حلو بألوان متعددة" },
+  { word: "خس", display: "خس", category: "خضار وأعشاب", clue: "خضار أخضر ورقي للسلطات" },
+  { word: "ملفوف", display: "ملفوف", category: "خضار وأعشاب", clue: "خضار ورقي مستدير يُستخدم بالمحاشي" },
+  { word: "فجل", display: "فجل", category: "خضار وأعشاب", clue: "خضار جذري صغير حاد الطعم" },
+  { word: "سبانخ", display: "سبانخ", category: "خضار وأعشاب", clue: "خضار ورقي أخضر غني بالحديد" },
+  { word: "بازلاء", display: "بازلاء", category: "خضار وأعشاب", clue: "حبوب خضراء صغيرة مستديرة" },
+  { word: "ذرة", display: "ذرة", category: "خضار وأعشاب", clue: "حبوب صفراء تؤكل مشوية أو مسلوقة" },
+  { word: "كوسا", display: "كوسا", category: "خضار وأعشاب", clue: "خضار أخضر يُستخدم بالمحاشي" },
+  { word: "لفت", display: "لفت", category: "خضار وأعشاب", clue: "خضار جذري أبيض أو أرجواني" },
+  { word: "قرنبيط", display: "قرنبيط", category: "خضار وأعشاب", clue: "خضار أبيض يشبه الزهرة" },
+  { word: "بروكلي", display: "بروكلي", category: "خضار وأعشاب", clue: "خضار أخضر يشبه الزهرة الصغيرة" },
+  { word: "فاصوليا", display: "فاصوليا", category: "خضار وأعشاب", clue: "خضار طويل أخضر يؤكل مطبوخاً" },
+  { word: "فول", display: "فول", category: "خضار وأعشاب", clue: "حبوب خضراء يحبها المصريون بالفطور" },
+  { word: "حمص", display: "حمص", category: "خضار وأعشاب", clue: "حبوب دائرية تُصنع منها الحمص المهروس" },
+  { word: "عدس", display: "عدس", category: "خضار وأعشاب", clue: "حبوب صغيرة تُطبخ كشوربة" },
+  { word: "كرفس", display: "كرفس", category: "خضار وأعشاب", clue: "خضار ذو سيقان طويلة نكهته مميزة" },
+  { word: "بقدونس", display: "بقدونس", category: "خضار وأعشاب", clue: "عشب أخضر يُضاف للسلطات" },
+  { word: "نعناع", display: "نعناع", category: "خضار وأعشاب", clue: "عشب أخضر منعش الرائحة" },
+  { word: "كزبرة", display: "كزبرة", category: "خضار وأعشاب", clue: "عشب أخضر يُستخدم بالطبخ العربي" },
+  { word: "شبت", display: "شبت", category: "خضار وأعشاب", clue: "عشب أخضر رائحته مميزة" },
+  { word: "ريحان", display: "ريحان", category: "خضار وأعشاب", clue: "عشب أخضر عطري يُستخدم بالطبخ الإيطالي" },
+  { word: "زعتر", display: "زعتر", category: "خضار وأعشاب", clue: "عشب أخضر عطري يُجفف ويُطحن" },
+  { word: "سمسم", display: "سمسم", category: "خضار وأعشاب", clue: "بذور صغيرة تُصنع منها الطحينة" },
+  { word: "قرع", display: "قرع", category: "خضار وأعشاب", clue: "خضار كبير برتقالي يُستخدم بالحساء" },
+  { word: "يقطين", display: "يقطين", category: "خضار وأعشاب", clue: "اسم آخر للقرع" },
+  { word: "لوبيا", display: "لوبيا", category: "خضار وأعشاب", clue: "خضار قرني أخضر أو أحمر" },
+  { word: "بامية", display: "بامية", category: "خضار وأعشاب", clue: "خضار أخضر صغير مخاطي القوام" },
+  { word: "جرجير", display: "جرجير", category: "خضار وأعشاب", clue: "خضار ورقي حاد الطعم للسلطات" },
+  { word: "خرشوف", display: "خرشوف", category: "خضار وأعشاب", clue: "خضار له قلب طري وأوراق شائكة" },
+  { word: "هليون", display: "هليون", category: "خضار وأعشاب", clue: "خضار طويل رفيع أخضر أو أبيض" },
+  { word: "شمندر", display: "شمندر", category: "خضار وأعشاب", clue: "خضار جذري أحمر داكن حلو المذاق" },
+  { word: "كرنب", display: "كرنب", category: "خضار وأعشاب", clue: "اسم آخر للملفوف" },
+  { word: "فطر", display: "فطر", category: "خضار وأعشاب", clue: "نبات لا يحتاج ضوء الشمس للنمو" },
+  { word: "زنجبيل", display: "زنجبيل", category: "خضار وأعشاب", clue: "جذر حاد الطعم يُستخدم بالمشروبات الساخنة" },
+  { word: "كركم", display: "كركم", category: "خضار وأعشاب", clue: "توابل صفراء تُستخرج من جذر نبات" },
+  { word: "كراث", display: "كراث", category: "خضار وأعشاب", clue: "خضار طويل يشبه البصل الأخضر" },
+  { word: "ملوخية", display: "ملوخية", category: "خضار وأعشاب", clue: "خضار ورقي أخضر يُطبخ بمرقة" },
+  { word: "خبيزة", display: "خبيزة", category: "خضار وأعشاب", clue: "خضار ورقي بري يُطبخ بالشام" },
+  { word: "حميض", display: "حميض", category: "خضار وأعشاب", clue: "عشب حامض الطعم يُضاف للسلطات" },
+  { word: "كمون", display: "كمون", category: "خضار وأعشاب", clue: "بذور بنية عطرية تُستخدم بالتوابل" },
+  { word: "يانسون", display: "يانسون", category: "خضار وأعشاب", clue: "بذور عطرية تُستخدم بالمشروبات الساخنة" },
+  { word: "قنبيط", display: "قنبيط", category: "خضار وأعشاب", clue: "اسم عامي آخر للقرنبيط" },
+  { word: "سلق", display: "سلق", category: "خضار وأعشاب", clue: "خضار ورقي أخضر يُطبخ بالزيت" },
+  { word: "جت", display: "جت", category: "خضار وأعشاب", clue: "نبات علفي أخضر" },
+  { word: "برسيم", display: "برسيم", category: "خضار وأعشاب", clue: "نبات أخضر يُستخدم كعلف" },
+  { word: "طرخون", display: "طرخون", category: "خضار وأعشاب", clue: "عشب عطري يُستخدم بالطبخ الفرنسي" },
+  { word: "ميرمية", display: "ميرمية", category: "خضار وأعشاب", clue: "عشب عطري يُستخدم بالشاي" },
+  { word: "لويزة", display: "لويزة", category: "خضار وأعشاب", clue: "عشب عطري بنكهة الليمون" },
+  { word: "لفتأحمر", display: "لفت أحمر", category: "خضار وأعشاب", clue: "نوع أحمر اللون من اللفت" },
+  { word: "قرععسلي", display: "قرع عسلي", category: "خضار وأعشاب", clue: "نوع حلو من القرع البرتقالي" },
+  { word: "كوساصفراء", display: "كوسا صفراء", category: "خضار وأعشاب", clue: "نوع أصفر اللون من الكوسا" },
+  { word: "عيشالغراب", display: "عيش الغراب", category: "خضار وأعشاب", clue: "اسم آخر للفطر" },
+  { word: "فجلأبيض", display: "فجل أبيض", category: "خضار وأعشاب", clue: "نوع أبيض حاد من الفجل" },
+  { word: "جزرأبيض", display: "جزر أبيض", category: "خضار وأعشاب", clue: "نوع نادر أبيض اللون من الجزر" },
+  { word: "بطاطاحلوة", display: "بطاطا حلوة", category: "خضار وأعشاب", clue: "خضار جذري حلو المذاق برتقالي اللب" },
+  { word: "فلفلحار", display: "فلفل حار", category: "خضار وأعشاب", clue: "نوع حاد جداً من الفلفل" },
+  { word: "فلفلحلو", display: "فلفل حلو", category: "خضار وأعشاب", clue: "نوع حلو غير حار من الفلفل" },
+  { word: "فلفلأخضر", display: "فلفل أخضر", category: "خضار وأعشاب", clue: "نوع أخضر اللون من الفلفل" },
+  { word: "فلفلأحمر", display: "فلفل أحمر", category: "خضار وأعشاب", clue: "نوع أحمر اللون من الفلفل" },
+  { word: "فلفلأصفر", display: "فلفل أصفر", category: "خضار وأعشاب", clue: "نوع أصفر اللون من الفلفل" },
+  { word: "باذنجانأبيض", display: "باذنجان أبيض", category: "خضار وأعشاب", clue: "نوع أبيض اللون من الباذنجان" },
+  { word: "طماطمصفراء", display: "طماطم صفراء", category: "خضار وأعشاب", clue: "نوع أصفر اللون من الطماطم" },
+  { word: "خياربلدي", display: "خيار بلدي", category: "خضار وأعشاب", clue: "نوع محلي صغير من الخيار" },
+  { word: "بصلأحمر", display: "بصل أحمر", category: "خضار وأعشاب", clue: "نوع أرجواني اللون من البصل" },
+  { word: "بصلأخضر", display: "بصل أخضر", category: "خضار وأعشاب", clue: "سيقان البصل الطازجة الخضراء" },
+  { word: "ثوممعمر", display: "ثوم معمر", category: "خضار وأعشاب", clue: "نوع ورقي طويل من الثوم" },
+  { word: "لفتشامي", display: "لفت شامي", category: "خضار وأعشاب", clue: "نوع من اللفت شائع بالشام" },
+  { word: "جرجيرمائي", display: "جرجير مائي", category: "خضار وأعشاب", clue: "نوع من الجرجير ينمو قرب الماء" },
+  { word: "حبةالبركة", display: "حبة البركة", category: "خضار وأعشاب", clue: "بذور سوداء صغيرة مفيدة للصحة" },
+  { word: "قرنبيطأرجواني", display: "قرنبيط أرجواني", category: "خضار وأعشاب", clue: "نوع أرجواني اللون من القرنبيط" },
+  { word: "بروكليأبيض", display: "بروكلي أبيض", category: "خضار وأعشاب", clue: "نوع فاتح اللون من البروكلي" },
+  { word: "جزربرتقالي", display: "جزر برتقالي", category: "خضار وأعشاب", clue: "اللون الشائع للجزر التقليدي" },
+  { word: "بطاطابنفسجية", display: "بطاطا بنفسجية", category: "خضار وأعشاب", clue: "نوع أرجواني اللون من البطاطا" },
+  { word: "طماطممجففة", display: "طماطم مجففة", category: "خضار وأعشاب", clue: "طماطم مقطعة ومجففة تُستخدم بالسلطات" },
+  { word: "فلفلمجفف", display: "فلفل مجفف", category: "خضار وأعشاب", clue: "فلفل مجفف يُطحن كتوابل" },
+  { word: "باميةمجففة", display: "بامية مجففة", category: "خضار وأعشاب", clue: "بامية مجففة تُحفظ للشتاء" },
+  { word: "باذنجانمجفف", display: "باذنجان مجفف", category: "خضار وأعشاب", clue: "باذنجان مقطع ومجفف" },
+  { word: "كوسامجففة", display: "كوسا مجففة", category: "خضار وأعشاب", clue: "كوسا مقطعة ومجففة" },
+  { word: "فولأخضر", display: "فول أخضر", category: "خضار وأعشاب", clue: "فول طازج بقرنه الأخضر" },
+  { word: "فولمدمس", display: "فول مدمس", category: "خضار وأعشاب", clue: "فول مطبوخ يُقدم بالفطور" },
+  { word: "حمصأخضر", display: "حمص أخضر", category: "خضار وأعشاب", clue: "حمص طازج بقرنه الأخضر" },
+  { word: "عدسأصفر", display: "عدس أصفر", category: "خضار وأعشاب", clue: "نوع أصفر اللون من العدس" },
+  { word: "عدسأحمر", display: "عدس أحمر", category: "خضار وأعشاب", clue: "نوع أحمر اللون من العدس" },
+  { word: "فاصوليابيضاء", display: "فاصوليا بيضاء", category: "خضار وأعشاب", clue: "نوع أبيض من حبوب الفاصوليا" },
+  { word: "فاصولياحمراء", display: "فاصوليا حمراء", category: "خضار وأعشاب", clue: "نوع أحمر من حبوب الفاصوليا" },
+  { word: "لوبياسوداء", display: "لوبيا سوداء", category: "خضار وأعشاب", clue: "نوع أسود من حبوب اللوبيا" },
+  { word: "ذرةصفراء", display: "ذرة صفراء", category: "خضار وأعشاب", clue: "اللون الشائع لحبوب الذرة" },
+  { word: "ذرةبيضاء", display: "ذرة بيضاء", category: "خضار وأعشاب", clue: "نوع أبيض اللون من الذرة" },
+  { word: "قرعأخضر", display: "قرع أخضر", category: "خضار وأعشاب", clue: "نوع أخضر القشرة من القرع" },
+  { word: "خسروماني", display: "خس روماني", category: "خضار وأعشاب", clue: "نوع طويل الأوراق من الخس" },
+  { word: "ملفوفأحمر", display: "ملفوف أحمر", category: "خضار وأعشاب", clue: "نوع أرجواني اللون من الملفوف" },
+  { word: "سبانخفرنسية", display: "سبانخ فرنسية", category: "خضار وأعشاب", clue: "نوع ناعم الأوراق من السبانخ" },
+  { word: "جزرصغير", display: "جزر صغير", category: "خضار وأعشاب", clue: "نوع صغير الحجم من الجزر" },
+];
+
+const SECTIONS = {
+  random:    { label: "عشوائي",    icon: "🎲", words: [...COUNTRIES, ...CAPITALS, ...CITIES, ...ANIMALS, ...JOBS, ...FRUITS, ...VEGGIES] },
+  countries: { label: "دول",       icon: "🌍", words: COUNTRIES },
+  capitals:  { label: "عواصم",     icon: "🏛️", words: CAPITALS },
+  cities:    { label: "مدن",       icon: "🏙️", words: CITIES },
+  animals:   { label: "حيوانات",   icon: "🐾", words: ANIMALS },
+  jobs:      { label: "مهن",       icon: "👷", words: JOBS },
+  fruits:    { label: "فواكه",     icon: "🍎", words: FRUITS },
+  veggies:   { label: "خضار وأعشاب", icon: "🥕", words: VEGGIES },
+};
+
+
+/* ====================================================================
+   منطق اللعبة
+   ==================================================================== */
+let deck = [];
+let current = null;
+let answerSlots = [];
+let usedIndices = [];
+let score = 0;
+let round = 0;
+let hintsUsed = 0;
+let gaveUp = false;
+let roundOver = false;
+let TOTAL_ROUNDS = 10;
+let currentSectionKey = null;
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function scrambleWord(word) {
+  let letters = word.split('');
+  let shuffled;
+  do {
+    shuffled = shuffleArray(letters);
+  } while (shuffled.join('') === word && letters.length > 1);
+  return shuffled;
+}
+
+/* ---------- build the section-select screen ---------- */
+function renderSectionGrid() {
+  const grid = document.getElementById('sectionGrid');
+  grid.innerHTML = '';
+  Object.entries(SECTIONS).forEach(([key, sec]) => {
+    const card = document.createElement('div');
+    card.className = 'section-card';
+    card.innerHTML = `
+      <div class="section-icon">${sec.icon}</div>
+      <div class="section-label">${sec.label}</div>
+      <div class="section-count">${sec.words.length} كلمة</div>
+    `;
+    card.onclick = () => chooseSection(key);
+    grid.appendChild(card);
+  });
+}
+
+let currentDifficulty = null;
+let currentWordPool = [];
+
+function chooseSection(key) {
+  currentSectionKey = key;
+  const sec = SECTIONS[key];
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('difficultyScreen').classList.remove('hidden');
+  document.getElementById('difficultyTitle').textContent = `${sec.icon} رتّب الأحرف`;
+  document.getElementById('difficultySubtitle').textContent = `القسم: ${sec.label} — اختر مستوى الصعوبة`;
+}
+
+document.getElementById('backToSectionsLink').onclick = () => {
+  document.getElementById('difficultyScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+};
+
+document.querySelectorAll('.difficulty-card').forEach(card => {
+  card.onclick = () => chooseDifficulty(card.dataset.level);
+});
+
+/* splits a section's words into 3 roughly-equal difficulty tiers by word length,
+   so every section (even ones with a narrow length range) always gets a non-empty
+   bucket for easy/medium/hard */
+function wordsForDifficulty(words, level) {
+  const sorted = [...words].sort((a, b) => a.word.length - b.word.length);
+  const n = sorted.length;
+  const third = Math.ceil(n / 3);
+  if (level === 'easy') return sorted.slice(0, third);
+  if (level === 'medium') return sorted.slice(third, third * 2);
+  return sorted.slice(third * 2);
+}
+
+function chooseDifficulty(level) {
+  currentDifficulty = level;
+  currentWordPool = wordsForDifficulty(SECTIONS[currentSectionKey].words, level);
+
+  document.getElementById('difficultyScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+
+  const sec = SECTIONS[currentSectionKey];
+  const diffLabels = { easy: '🟢 سهل', medium: '🟠 متوسط', hard: '🔴 صعب' };
+  document.getElementById('gameTitle').textContent = `${sec.icon} رتّب الأحرف`;
+  document.getElementById('gameSubtitle').textContent = `القسم: ${sec.label} — ${diffLabels[level]}`;
+  startGame();
+}
+
+document.getElementById('switchLink').onclick = () => {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+};
+
+function startGame() {
+  const words = currentWordPool;
+  TOTAL_ROUNDS = Math.min(10, words.length);
+  deck = shuffleArray(words).slice(0, TOTAL_ROUNDS);
+  score = 0;
+  round = 0;
+  document.getElementById('score').textContent = score;
+  document.getElementById('totalRounds').textContent = TOTAL_ROUNDS;
+  nextRound();
+}
+
+
+function nextRound() {
+  if (round >= deck.length) {
+    showEndScreen();
+    return;
+  }
+  current = deck[round];
+  round++;
+  hintsUsed = 0;
+  gaveUp = false;
+  roundOver = false;
+  document.getElementById('roundNum').textContent = round;
+  document.getElementById('categoryTag').textContent = current.category;
+  document.getElementById('clue').textContent = '';
+  document.getElementById('message').textContent = '';
+  document.getElementById('message').className = 'message';
+
+  const scrambled = scrambleWord(current.word);
+  answerSlots = new Array(current.word.length).fill(null);
+  usedIndices = [];
+
+  resetControls();
+  renderSlots();
+  renderLetters(scrambled);
+}
+
+function resetControls() {
+  const hintBtn = document.getElementById('hintBtn');
+  hintBtn.disabled = false;
+  hintBtn.textContent = 'تلميح 💡 (0/3)';
+  document.getElementById('giveUpBtn').disabled = false;
+  document.getElementById('checkBtn').disabled = false;
+  document.getElementById('clearBtn').disabled = false;
+  document.getElementById('playControls').classList.remove('hidden');
+  document.getElementById('nextControls').classList.add('hidden');
+  document.getElementById('answerReveal').textContent = '';
+}
+
+/* shows the "الجولة التالية" button and hides the play controls,
+   used after a correct answer or giving up so the round doesn't auto-advance */
+function showNextRoundButton() {
+  document.getElementById('playControls').classList.add('hidden');
+  document.getElementById('nextControls').classList.remove('hidden');
+  document.getElementById('answerReveal').textContent = '✅ الكلمة الصحيحة كانت: ' + current.display;
+}
+
+document.getElementById('nextBtn').onclick = () => {
+  nextRound();
+};
+
+function renderSlots() {
+  const row = document.getElementById('answerRow');
+  row.innerHTML = '';
+  answerSlots.forEach((val, i) => {
+    const slot = document.createElement('div');
+    let cls = 'slot';
+    if (val !== null) cls += val.hinted ? ' hinted' : ' filled';
+    slot.className = cls;
+    slot.textContent = val !== null ? val.letter : '';
+    slot.onclick = () => { if (val !== null && !val.hinted) removeFromSlot(i); };
+    row.appendChild(slot);
+  });
+}
+
+function renderLetters(scrambled) {
+  const row = document.getElementById('lettersRow');
+  row.innerHTML = '';
+  scrambled.forEach((letter, idx) => {
+    const tile = document.createElement('div');
+    tile.className = 'letter-tile';
+    tile.textContent = letter;
+    tile.dataset.idx = idx;
+    tile.onclick = () => selectLetter(idx, letter, tile);
+    row.appendChild(tile);
+  });
+}
+
+function selectLetter(idx, letter, tileEl) {
+  if (roundOver || usedIndices.includes(idx)) return;
+  const emptySlot = answerSlots.findIndex(s => s === null);
+  if (emptySlot === -1) return;
+  answerSlots[emptySlot] = { letter, tileIdx: idx };
+  usedIndices.push(idx);
+  tileEl.classList.add('used');
+  renderSlots();
+}
+
+function removeFromSlot(slotIdx) {
+  const entry = answerSlots[slotIdx];
+  if (!entry) return;
+  usedIndices = usedIndices.filter(i => i !== entry.tileIdx);
+  answerSlots[slotIdx] = null;
+  const tile = document.querySelector(`.letter-tile[data-idx="${entry.tileIdx}"]`);
+  if (tile) tile.classList.remove('used');
+  renderSlots();
+}
+
+/* reveals the correct letter into the first empty slot, locking it */
+function revealOneLetter() {
+  const p = answerSlots.findIndex(s => s === null);
+  if (p === -1) return false;
+  const targetLetter = current.word[p];
+  const tiles = Array.from(document.querySelectorAll('.letter-tile'));
+  const match = tiles.find(t => !usedIndices.includes(Number(t.dataset.idx)) && t.textContent === targetLetter);
+  if (!match) return false;
+  const idx = Number(match.dataset.idx);
+  answerSlots[p] = { letter: targetLetter, tileIdx: idx, hinted: true };
+  usedIndices.push(idx);
+  match.classList.add('used');
+  renderSlots();
+  return true;
+}
+
+document.getElementById('clearBtn').onclick = () => {
+  if (roundOver) return;
+  answerSlots = answerSlots.map((s) => (s && s.hinted) ? s : null);
+  usedIndices = answerSlots.filter(s => s).map(s => s.tileIdx);
+  document.querySelectorAll('.letter-tile').forEach(t => {
+    if (!usedIndices.includes(Number(t.dataset.idx))) t.classList.remove('used');
+  });
+  renderSlots();
+};
+
+document.getElementById('hintBtn').onclick = () => {
+  if (roundOver || hintsUsed >= 3) return;
+  hintsUsed++;
+  if (hintsUsed === 1) {
+    document.getElementById('clue').textContent = '💡 ' + current.clue;
+  } else {
+    revealOneLetter();
+  }
+  score = Math.max(0, score - 1);
+  document.getElementById('score').textContent = score;
+  document.getElementById('hintBtn').textContent = `تلميح 💡 (${hintsUsed}/3)`;
+  if (hintsUsed >= 3) document.getElementById('hintBtn').disabled = true;
+};
+
+document.getElementById('giveUpBtn').onclick = () => {
+  if (roundOver) return;
+  gaveUp = true;
+  roundOver = true;
+  while (revealOneLetter()) { /* fill every remaining slot */ }
+  document.getElementById('hintBtn').disabled = true;
+  document.getElementById('giveUpBtn').disabled = true;
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('clearBtn').disabled = true;
+  flashMessage('🏳️ استسلمت بهالجولة', false, 'info');
+  showNextRoundButton();
+};
+
+document.getElementById('checkBtn').onclick = () => {
+  if (roundOver) return;
+  if (answerSlots.includes(null)) {
+    flashMessage('كمّل ترتيب كل الأحرف الأول!', false);
+    return;
+  }
+  const guess = answerSlots.map(s => s.letter).join('');
+  const gameEl = document.getElementById('gameScreen');
+  if (guess === current.word) {
+    roundOver = true;
+    score += 3;
+    document.getElementById('score').textContent = score;
+    flashMessage('✅ صحيح! أحسنت', true);
+    gameEl.classList.add('pulse');
+    setTimeout(() => gameEl.classList.remove('pulse'), 500);
+    document.getElementById('hintBtn').disabled = true;
+    document.getElementById('giveUpBtn').disabled = true;
+    document.getElementById('checkBtn').disabled = true;
+    document.getElementById('clearBtn').disabled = true;
+    showNextRoundButton();
+  } else {
+    flashMessage('❌ مو صحيح، حاول كمان', false);
+    gameEl.classList.add('shake');
+    setTimeout(() => gameEl.classList.remove('shake'), 400);
+  }
+};
+
+function flashMessage(text, correct, forceClass) {
+  const msg = document.getElementById('message');
+  msg.textContent = text;
+  msg.className = 'message ' + (forceClass || (correct ? 'correct' : 'wrong'));
+}
+
+function showEndScreen() {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+  const sec = SECTIONS[currentSectionKey];
+  document.getElementById('endSummary').innerHTML =
+    `القسم: ${sec.label} — مجموع نقاطك: <strong style="color:#ffd76a; font-size:22px;" id="endScore">${score}</strong>`;
+};
+
+document.getElementById('sameSectionBtn').onclick = () => {
+  continueSameSection();
+};
+
+document.getElementById('otherSectionBtn').onclick = () => {
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+};
+
+/* continues playing the same section/difficulty for 10 more rounds
+   (e.g. rounds 11-20), keeping the score running instead of resetting it */
+function continueSameSection() {
+  const words = currentWordPool;
+  const alreadyPlayed = new Set(deck.map(w => w.word));
+  const remaining = words.filter(w => !alreadyPlayed.has(w.word));
+  const pool = remaining.length >= 10 ? remaining : words; // fall back if the pool is too small to avoid repeats
+  const extra = shuffleArray(pool).slice(0, Math.min(10, pool.length));
+  deck = deck.concat(extra);
+  TOTAL_ROUNDS = deck.length;
+  document.getElementById('totalRounds').textContent = TOTAL_ROUNDS;
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  nextRound();
+}
+
+/* ---------- boot ---------- */
+renderSectionGrid();
+</script>
+
+</body>
+</html>
